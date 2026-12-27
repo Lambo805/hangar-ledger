@@ -47,6 +47,9 @@ def tex_mean(i):
     if i not in _means:
         info = doc["textures"][i]
         rgb = np.ones(3)
+        if not info:            # mobiDex lists a texture it couldn't read as null (seen on the Shiv)
+            _means[i] = rgb
+            return rgb
         try:
             img = bpy.data.images.load(str(src / info["file"]))
             img.scale(16, 16)

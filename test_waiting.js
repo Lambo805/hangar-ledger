@@ -1,0 +1,20 @@
+/* Loadout changes that waited to learn their ship. Usage: node test_waiting.js [app.js] */
+const t=require('fs').readFileSync(process.argv[2]||'src/web/app.js','utf8').replace(/\r\n/g,'\n');
+const cut=(a,b)=>{const i=t.indexOf(a);if(i<0)throw a;return t.slice(i,t.indexOf(b,i))},line=a=>cut(a,'\n');
+const S={};const src=[line('const SLOTS ='),line('const LOCS')||'','const sdStock=()=>[],fixLoc=x=>x,addItem=()=>{},gearByCode=()=>null,liveryName=(s,n)=>n,shipCands=n=>S.ships.filter(s=>s.name.includes(n));',line('const nrm ='),line('const samePart ='),line('const norm ='),line('const inboxOf ='),line('const dropInbox ='),line('const knownShip ='),cut('function shipFor','\n}')+'\n}',cut('const FAMILY','function applyFit'),cut('function applyFit','\n}')+'\n}',cut('let lastFits','/* a ship part put'),cut('function acceptInbox','\n}')+'\n}'].join('\n').replace(line('const LOCS'),'');
+const F=new Function('S',src+';return {fromGame,acceptInbox}')(S);
+const p=(slot,name)=>({code:'X_X_'+name.replace(/ /g,''),slot,name}),c=(slot,item)=>({slot,item});
+const G=n=>Array(n).fill(p('Weapon','Mantis Gatling')),P=n=>Array(n).fill(p('Weapon','Panther Repeater'));
+const guns={id:'g',t:'10',eid:'9',off:G(2),on:P(2)},paint={id:'p',t:'11',eid:'9',off:[],on:[{code:'Paint_Perseus',slot:'Livery',name:'Perseus Gold'}]},radar={id:'r',t:'12',eid:'9',off:[p('Radar','Old Radar')],on:[p('Radar','New Radar')]};
+let bad=0;const reset=(comps=[],more={})=>{for(const k in S)delete S[k];Object.assign(S,{gear:[],swapFix:1,ships:[{id:'a',name:'RSI Perseus',comps,...more},{id:'b',name:'Drake Cutter',comps:[]}]})};
+const is=(n,want)=>{const got=S.ships[0].comps.map(x=>x.item).sort().join(),ok=got===want.sort().join()&&!(S.inbox||[]).length;bad+=!ok;console.log(ok?'OK  ':'FAIL',n,ok?'':got+' | waiting '+(S.inbox||[]).length)};
+const PP=['Panther Repeater','Panther Repeater'],stock=()=>[c('Turret weapon','Mantis Gatling'),c('Turret weapon','Mantis Gatling'),c('Radar','Old Radar')];
+reset(stock());F.fromGame({fits:[guns]});F.fromGame({fits:[guns,paint,radar]});is('paint names the ship, guns follow',[...PP,'New Radar']);
+reset(stock());F.fromGame({fits:[guns,paint,radar]});is('all read at once',[...PP,'New Radar']);
+reset([c('Radar','New Radar')],{compsT:'12'});S.eids={9:'a'};S.gameDone=['g','p','r'];S.inbox=[{id:'ship-9',eid:'9',kind:'fit',t:'10',fits:[guns]}];F.fromGame({fits:[guns,paint,radar]});is('left stuck by 0.1.10',[...PP,'New Radar']);
+F.fromGame({fits:[guns,paint,radar]});is('reading it again changes nothing',[...PP,'New Radar']);
+reset(stock());F.fromGame({fits:[guns]});S.ships[0].eid='9';F.fromGame({fits:[guns]});is('ship recognized later by flying it',[...PP,'Old Radar']);
+reset([...PP.map(x=>c('Weapon',x))],{compsT:'20'});F.fromGame({fits:[guns]});F.acceptInbox(S.inbox[0],'a');is('a newer scan already shows them',PP);
+reset([c('Weapon','Third Gun'),c('Weapon','Third Gun'),c('Weapon','Mantis Gatling'),c('Weapon','Mantis Gatling')],{compsT:'13'});S.eids={9:'a'};const g3={id:'g3',t:'13',eid:'9',off:P(2),on:[p('Weapon','Third Gun'),p('Weapon','Third Gun')]};S.gameDone=['g','g3'];S.inbox=[{id:'ship-9',eid:'9',kind:'fit',t:'10',fits:[guns]}];F.fromGame({fits:[guns,g3]});is('guns swapped again since',['Third Gun','Third Gun']);
+reset(stock(),{compsT:'15'});F.fromGame({fits:[guns]});F.acceptInbox(S.inbox[0],'a');is('chosen by hand on a ship with newer changes',[...PP,'Old Radar']);
+console.log('failed:',bad);process.exit(bad?1:0);

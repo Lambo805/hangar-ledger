@@ -1,0 +1,16 @@
+HANGAR LEDGER
+
+This project is unofficial and independent. It is neither endorsed nor supported by Roberts Space Industries or Cloud Imperium Games.
+
+WHAT IT DOES
+Keeps track of your Star Citizen ships, loadouts and gear, and where you left them. It reads the log the game writes, the game's telemetry if you turn it on, and a screenshot only when you press a scan key. It never changes game files, reads the game's memory or sends commands to the game.
+
+WHAT IT CAN'T DO
+It can't see items already in storage until you wear, buy or move them. It can't tell a rental from a ship you own. A game patch can stop parts of it from working. It has been tested with the game in English only.
+
+YOUR DATA
+Your ledger, settings and scans are kept only on this PC, in your Windows user folder, until you delete them. Your ledger and game data are never sent anywhere. Once a day the app asks GitHub whether there is a newer version, which you can turn off in Settings. Like any website, GitHub sees your internet address when it does. The game's telemetry code, if you add it, is stored encrypted for your Windows account.
+
+This is a TEST VERSION. For help or privacy questions, contact the person who gave it to you.
+
+Free to use. No warranty. Use at your own risk.

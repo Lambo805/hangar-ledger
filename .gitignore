@@ -1,0 +1,7 @@
+__pycache__/
+*.py[cod]
+build/
+*.ship
+*.glb
+*.key
+ship_models/

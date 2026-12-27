@@ -1,0 +1,26 @@
+@font-face{font-family:Inter;font-weight:400;src:url(fonts/inter-latin-400-normal.woff2) format("woff2")}
+@font-face{font-family:Inter;font-weight:600;src:url(fonts/inter-latin-600-normal.woff2) format("woff2")}
+@font-face{font-family:Rajdhani;font-weight:600;src:url(fonts/rajdhani-latin-600-normal.woff2) format("woff2")}
+@font-face{font-family:Rajdhani;font-weight:700;src:url(fonts/rajdhani-latin-700-normal.woff2) format("woff2")}
+#ver{color:var(--ink);font-weight:600}#ver:not(:empty)::after{content:' · ';color:var(--mute)}
+#legal{margin-top:40px;padding-top:14px;border-top:1px solid var(--line);font-size:13px;color:var(--mute)}
+.set{max-width:760px;display:grid;gap:28px}
+.set h2,.setup h2{font-size:26px;margin-bottom:6px}
+.set p,.setup p{margin:0 0 10px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.row input[type=text],.row input[type=password]{flex:1 1 320px;width:auto}
+.tick{display:flex;gap:10px;align-items:flex-start;font-size:16px;color:var(--ink);margin:0 0 10px;cursor:pointer}
+.tick input{width:20px;min-height:20px;margin-top:2px;flex:none}
+.state{font-weight:600;color:var(--teal)}.state.bad{color:var(--coral)}
+.logbox{max-height:260px;overflow:auto;margin:0;padding:12px;border:1px solid var(--line);border-radius:8px;background:var(--panel);font:13px/1.5 Consolas,ui-monospace,monospace;white-space:pre-wrap;overflow-wrap:anywhere}
+.msg.bad{border-color:var(--coral)}
+.setup{max-width:720px;margin:24px auto;display:grid;gap:18px}
+.setup h1{font-size:40px}
+.setup ul{margin:0;padding-left:20px;display:grid;gap:6px}
+.setup .foot{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.pickone{display:grid;gap:8px;margin:0 0 12px}
+.pickone label{display:flex;gap:10px;align-items:center;padding:10px 14px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink);font-size:15px;cursor:pointer;overflow-wrap:anywhere}
+.pickone input{width:20px;min-height:20px;flex:none}
+body.insetup .tabs,body.insetup .stats{display:none}
+.setup h3{font-size:19px;margin:0 0 8px}
+.setup details .row{margin-top:8px}

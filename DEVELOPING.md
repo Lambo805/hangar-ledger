@@ -14,6 +14,9 @@ Since 0.2.0 this includes the live dashboard and 3D ship view from Sidecar.
 
 They are Cloud Imperium Games' artwork: never commit, upload or bundle them. `.gitignore` covers `.ship` and `.glb`.
 
+`src/web/generic-ship.bin` is the exception: the app's own design, drawn by `tools/make_generic_ship.py` from plain numbers, with nothing from the game.
+It is the demo ship and stands in for any ship without a model.
+
 ## Build and test on Windows
 
     python build_win.py "%LOCALAPPDATA%\Programs\Hangar Ledger"      copies the Python runtime from an installed copy

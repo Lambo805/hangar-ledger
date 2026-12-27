@@ -55,7 +55,10 @@ def _loc(msg, names: list[tuple[str, str]], jurisdiction: str | None, armistice:
 
 
 class Simulator:
-    def __init__(self) -> None:
+    DEMO = ("Demo ship", "HL_Demo", "Not a real ship")   # no such class in the game, so it gets the app's own model
+
+    def __init__(self, ship=DEMO) -> None:
+        self.ship = ship                                 # name, class name, maker
         self.seq = 0
         self.t0 = time.time()
         self.loop_start = self.t0
@@ -177,9 +180,7 @@ class Simulator:
 
     # ---------------------------------------------------------------- vehicle
     def _vehicle(self, vs, phase: str, p: float, r: float, w) -> None:
-        vs.name = "Drake Cutlass Black"
-        vs.class_name = "DRAK_Cutlass_Black"
-        vs.manufacturer = "Drake Interplanetary"
+        vs.name, vs.class_name, vs.manufacturer = self.ship
         vs.type = T.VEHICLE_TYPE_SPACESHIP
         vs.lights_enabled = phase in ("descent", "landed", "preflight")
         vs.doors.open_state = T.VehicleDoorState.DOOR_OPEN_STATE_OPENED if phase in ("preflight",) and p < 4 else T.VehicleDoorState.DOOR_OPEN_STATE_CLOSED

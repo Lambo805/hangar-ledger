@@ -29,7 +29,7 @@ class FakeTelemetry(api_pb2_grpc.GameTelemetryServiceServicer):
         auth = dict(context.invocation_metadata()).get("authorization", "")
         if auth != f"Bearer {self.passphrase}":
             await context.abort(grpc.StatusCode.UNAUTHENTICATED, "bad passphrase")
-        sim = Simulator()
+        sim = Simulator(("Drake Cutlass Black", "DRAK_Cutlass_Black", "Drake Interplanetary"))
         while True:
             yield sim.message()
             await asyncio.sleep(1 / HZ)

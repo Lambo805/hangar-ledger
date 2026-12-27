@@ -43,7 +43,7 @@ try:
     ok("starts", until(lambda: (data / "running.json").exists() and api("/api/status")["tracker"]["log"] == "watching"))
     ok("nothing without the key", [code(p, key=False) for p in ("/api/live", "/api/ship-model?cls=DRAK_Cutlass_Black", "/dash")] == [403] * 3)
     demo = frames("/api/live?sim=1&start=165", 8)
-    ok("demo flight", demo[0]["link"]["status"] == "SIMULATOR" and demo[-1]["frame"]["vehicle"]["state"]["class_name"] == "DRAK_Cutlass_Black")
+    ok("demo flight", demo[0]["link"]["status"] == "SIMULATOR" and demo[-1]["frame"]["vehicle"]["state"]["class_name"] == "HL_Demo")
     ok("weapons have readable names", demo[-1]["frame"]["weapons"]["weapons"][0]["label"] == "CF-337 Panther Repeater")
     ok("the demo never reaches the tracker", api("/api/status")["location"] is None)
     ok("no passphrase is explained", "passphrase" in frames("/api/live", 1)[0]["link"]["detail"])
@@ -56,7 +56,8 @@ try:
     with open(game / "Game.log", "a") as f: f.write("<2026-12-27T09:02:00.000Z> Added notification \"You have joined channel 'Drake Cutlass Black : SimPilot'\n")
     m = go("/api/ship-model?cls=RSI_Aurora_MR"); ok("closest variant", m.headers["X-Ship-Exact"] == "0" and gzip.decompress(m.read()) == b"SHP1")
     ok("exact ship", go("/api/ship-model?cls=drak_cutlass_black").headers["X-Ship-Exact"] == "1")
-    ok("no model", [code("/api/ship-model?" + q) for q in ("cls=XXXX_Nothing", "cls=", "cls=../../settings")] == [404] * 3)
+    own = [go("/api/ship-model?" + q) for q in ("cls=HL_Demo&name=Demo%20ship", "cls=XXXX_Nothing", "cls=", "cls=../../settings")]
+    ok("the app's own ship for the demo and any ship without a model", all(r.headers["X-Ship-Generic"] == "1" and len(gzip.decompress(r.read())) > 10000 for r in own) and not go("/api/ship-model?cls=drak_cutlass_black").headers["X-Ship-Generic"])
     want = {"Drake Cutlass Black": "DRAK_Cutlass_Black", "Aegis Idris-P Frigate": "AEGS_Idris_P", "Crusader A2 Hercules": "CRUS_Starlifter_A2", "Gatac Hy\u016bn": "GAMA_Hyun", "Vanduul Scythe": None}
     got = api("/api/ship-models", {"names": list(want)}); ok("ledger names find their models", {k: v and v["cls"] for k, v in got.items()} == want)
     api("/api/show", {}); ok("the window opens", until(lambda: len(W("window")) == 1))

@@ -93,8 +93,9 @@ class Handler(BaseHTTPRequestHandler):
             return self.live(q)
         if u.path == "/api/ship-model":
             hit = ships.find(app.models(), q.get("cls", [""])[0], q.get("name", [""])[0])
-            if not hit:
-                return self.send(404, {"error": "no 3D model for this ship"})
+            if not hit:                      # the app's own ship stands in, and is the demo ship
+                return self.send(200, (WEB / "generic-ship.bin").read_bytes(), "application/octet-stream",
+                                 [("Content-Encoding", "gzip"), ("X-Ship-Generic", "1")])
             return self.send(200, hit[0].read_bytes(), "application/octet-stream",
                              [("Content-Encoding", "gzip"), ("X-Ship-Name", quote(hit[1])), ("X-Ship-Exact", "1" if hit[2] else "0")])
         if u.path == "/api/companion":

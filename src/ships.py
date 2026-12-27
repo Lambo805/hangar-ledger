@@ -1,5 +1,5 @@
 """Finds the 3D model for a ship. The models are made on this PC by tools/build_ship_models.py and are never part of the app:
-they come from game artwork, which may not be shared."""
+they come from game artwork, which may not be shared. The app's own ship (web/generic-ship.bin) stands in for the rest."""
 import json, re, unicodedata
 from pathlib import Path
 

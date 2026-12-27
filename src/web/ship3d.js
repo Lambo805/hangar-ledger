@@ -1,5 +1,6 @@
 // 3D ship window, used by the live dashboard (with shields) and the ledger (without). Plain WebGL 2, no libraries.
-// Models come from /api/ship-model (built by tools/build_ship_models.py). Without one, the box gets the class "flat".
+// Models come from /api/ship-model (built by tools/build_ship_models.py). For any other ship the server sends
+// the app's own one (tools/make_generic_ship.py). If 3D can't be drawn, the box gets the class "flat".
 // Add ?ship=CLASS_NAME to the dashboard's address to preview another ship.
 "use strict";
 
@@ -161,9 +162,9 @@ function createShip3D({ box, canvas, tagBox, note, front = false }) {
         const buf = await r.arrayBuffer();
         if (seq !== loadSeq) return;
         next = upload(buf);
-        if (r.headers.get("X-Ship-Exact") === "0") text = `Closest model: ${decodeURIComponent(r.headers.get("X-Ship-Name") || "")}`;
-      } else if (r.status === 404) text = "No 3D model for this ship";
-      else throw new Error(`HTTP ${r.status}`);
+        if (r.headers.get("X-Ship-Generic")) text = cls === "HL_Demo" ? "" : "Stand-in: no 3D model of this ship";
+        else if (r.headers.get("X-Ship-Exact") === "0") text = `Closest model: ${decodeURIComponent(r.headers.get("X-Ship-Name") || "")}`;
+      } else throw new Error(`HTTP ${r.status}`);
     } catch (e) {
       console.error("ship model:", e);
       if (seq === loadSeq) setTimeout(() => { if (seq === loadSeq) wanted = ""; }, 5000);   // server restarting: try again

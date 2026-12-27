@@ -20,9 +20,9 @@ When there is a new version, the app shows an **Update now** button.
 - Takes a screenshot only when you press a scan key: **Ctrl+Alt+F9** at an ASOP terminal for ship locations, or **Ctrl+Alt+F10** in the mobiGlas Vehicle Loadout Manager for parts.
 - Never changes game files, reads the game's memory or sends commands to the game.
 
-## New in 0.2.0 (source code only for now)
+## New in 0.2.0
 
-The installer on the releases page is still 0.1.11. Version 0.2.0 is in this repository and hasn't been tried in a live game session yet. It adds:
+These parts are new and have had little testing in the real game so far:
 
 - A Live tab that fits wide and portrait monitors: flight, shields, quantum travel, components and vitals from the game's telemetry.
 - Your ship and its shields in 3D. The app comes with one ship of its own design, which stands in for every ship; with your own models, it shows the ship you're in.

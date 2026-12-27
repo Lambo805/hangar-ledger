@@ -20,6 +20,15 @@ When there is a new version, the app shows an **Update now** button.
 - Takes a screenshot only when you press a scan key: **Ctrl+Alt+F9** at an ASOP terminal for ship locations, or **Ctrl+Alt+F10** in the mobiGlas Vehicle Loadout Manager for parts.
 - Never changes game files, reads the game's memory or sends commands to the game.
 
+## New in 0.2.0 (source code only for now)
+
+The installer on the releases page is still 0.1.11. Version 0.2.0 is in this repository and hasn't been tried in a live game session yet. It adds:
+
+- A live dashboard in its own window, made for a portrait monitor: flight, shields, quantum travel and vitals from the game's telemetry.
+- A 3D view of your ships, if you have models for them.
+
+**Ship models are not included.** They are Cloud Imperium Games' artwork and may not be shared. You would have to make your own, on your own PC, from your own game files, and choose that folder in Settings. Without them everything else works. [DEVELOPING.md](DEVELOPING.md) has the details, and how to build the app.
+
 ## What it can't do
 
 - See items already in storage until you wear, buy or move them.
@@ -38,6 +47,7 @@ Open an [issue](https://github.com/Lambo805/hangar-ledger/issues). In the app, *
 
 - Ship, gear and location reference data comes from the [Star Citizen Wiki](https://starcitizen.tools), CC BY-SA 4.0, shortened and reformatted.
 - Telemetry uses the Star Citizen SDK under the Star Citizen Developer Terms.
+- Licenses and notices, including the Star Citizen Developer Terms: [src/licenses](src/licenses).
 - Star Citizen, Roberts Space Industries and Cloud Imperium are trademarks of their owners.
 
 Free to use. No warranty. Use at your own risk.

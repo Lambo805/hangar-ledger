@@ -7,6 +7,7 @@ from pathlib import Path
 from urllib.parse import parse_qs, quote, urlsplit
 
 import live
+import person
 import ships
 import telemetry
 import tracker
@@ -98,6 +99,13 @@ class Handler(BaseHTTPRequestHandler):
                                  [("Content-Encoding", "gzip"), ("X-Ship-Generic", "1")])
             return self.send(200, hit[0].read_bytes(), "application/octet-stream",
                              [("Content-Encoding", "gzip"), ("X-Ship-Name", quote(hit[1])), ("X-Ship-Exact", "1" if hit[2] else "0")])
+        if u.path == "/api/armor-model":
+            p = person.model(q.get("code", [""])[0], app.models(), app.data)
+            if not p:
+                return self.send(404, {"error": "no model of this piece"})
+            return self.send(200, p.read_bytes(), "application/octet-stream", [("Content-Encoding", "gzip")])
+        if u.path == "/generic-figure.bin":
+            return self.send(200, (WEB / "generic-figure.bin").read_bytes(), "application/octet-stream", [("Content-Encoding", "gzip")])
         if u.path == "/api/companion":
             try:
                 return self.send(200, (app.data / "companion.json").read_bytes())
@@ -134,13 +142,17 @@ class Handler(BaseHTTPRequestHandler):
             source = live.simulated(start)
         else:
             source = app.hub.follow()
+        told = None
         first = [None]                                           # say how things stand at once, then wait for frames
         try:
             for frame in itertools.chain(first, source):
                 if app.done.is_set():
                     return
                 status, detail = ("SIMULATOR", "Built-in demo flight") if sim else live.LINK.get(app.tracker.status["telemetry"], live.LINK["waiting"])
+                me = frame.pop("me", None) if sim and frame else app.me()
                 body = {"link": {"status": status, "detail": detail}, "frame": frame}
+                if me and me != told:                        # only when it changed
+                    body["me"] = told = me
                 self.wfile.write(b"data: " + json.dumps(body, separators=(",", ":")).encode() + b"\n\n")
         except OSError:
             pass                                                 # the dashboard was closed
@@ -181,6 +193,9 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send(200, app.passphrase(str(d.get("passphrase") or "")))
             if act == "/api/browse":
                 return self.send(200, {"path": app.browse(str(d.get("title") or "")[:100])})
+            if act == "/api/healed":
+                app.heal(str(d.get("part") or ""))
+                return self.send(200, {"ok": True})
             if act == "/api/open":
                 return self.send(200, {"ok": app.open_folder(str(d.get("what")))})
             if act == "/api/ship-models":

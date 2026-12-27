@@ -12,7 +12,7 @@ for f in (OLD / "app/licenses").iterdir():            # licences of the bundled 
     if not (OUT / "app/licenses" / f.name).exists():
         shutil.copy2(f, OUT / "app/licenses")
 shutil.copy2(HERE / "icon.ico", OUT)
-assert not [f for f in OUT.rglob("*") if f.suffix in (".ship", ".glb")], "ship models must never be shipped with the app"
+assert not [f for f in OUT.rglob("*") if f.suffix in (".ship", ".armor", ".glb")], "models of game artwork must never be shipped with the app"
 b = (OLD / "Hangar Ledger.exe").read_bytes()           # same launcher, new version number
 i = b.index(struct.pack("<I", 0xFEEF04BD)); a, m, p, q = [*map(int, V.split(".")), 0]
 was = struct.unpack("<4H", b[i + 8:i + 16]); was = f"{was[1]}.{was[0]}.{was[3]}"

@@ -6,6 +6,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import live
+import person
 import ships
 import telemetry
 import tracker
@@ -34,7 +35,7 @@ class App:
         if self.store.note:
             tracker.log(self.store.note)
         self.settings = {"folder": "", "hotkeys": True, "setup": False, "updates": True,
-                         "xQuits": False, "minHides": False, "xTold": False, "models": ""}
+                         "xQuits": False, "minHides": False, "xTold": False, "models": "", "healed": {}}
         try:
             saved = json.loads((data / "settings.json").read_text(encoding="utf-8"))
             self.settings.update({k: v for k, v in saved.items() if k in self.settings and isinstance(v, type(self.settings[k]))})
@@ -117,6 +118,19 @@ class App:
 
     def models(self):
         return ships.folder(self.settings["models"], self.data)
+
+    def me(self):
+        """Your injuries and armor, for the dashboard."""
+        with tracker.LOCK:
+            return person.now(self.tracker.st, self.settings["healed"])
+
+    def heal(self, part):
+        """The player says this injury was treated."""
+        if part not in person.PARTS:
+            raise ValueError("no such body part")
+        with self.busy:
+            self.settings["healed"] = {**self.settings["healed"], part: time.strftime("%Y-%m-%dT%H:%M:%S.999Z", time.gmtime())}
+            self.save_settings()
 
     def report(self):
         """Text for a bug report. Leaves out the player's name, Windows name and the ledger itself."""

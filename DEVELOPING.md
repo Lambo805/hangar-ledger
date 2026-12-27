@@ -15,6 +15,13 @@ Since 0.2.0 this includes the live dashboard and 3D ship view from Sidecar.
 They are Cloud Imperium Games' artwork: never commit, upload or bundle them. `.gitignore` covers `.ship` and `.glb`.
 
 `src/web/generic-ship.bin` is the exception: the app's own design, drawn by `tools/make_generic_ship.py` from plain numbers, with nothing from the game.
+
+On foot: `src/person.py` (what you wear, injuries, stats) and `src/web/figure3d.js` (the figure). Injuries and armor come from Game.log, read in `src/tracker.py`; telemetry has neither.
+
+    python tools\build_armor_models.py           (armor models into D:\mobiDex\armor_models; same rules as the ship models: never share them)
+    python tools\get_armor_stats.py              (refreshes src/armor_stats.json from the Star Citizen Wiki's API after a patch)
+    python tools\make_generic_figure.py          (the app's own figure and plain armor, src/web/generic-figure.bin)
+    python test_person.py
 It is the demo ship and stands in for any ship without a model.
 
 ## Build and test on Windows

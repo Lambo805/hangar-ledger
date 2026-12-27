@@ -26,6 +26,7 @@ The installer on the releases page is still 0.1.11. Version 0.2.0 is in this rep
 
 - A Live tab that fits wide and portrait monitors: flight, shields, quantum travel, components and vitals from the game's telemetry.
 - Your ship and its shields in 3D. The app comes with one ship of its own design, which stands in for every ship; with your own models, it shows the ship you're in.
+- On foot: a 3D figure with the armor you have on, your injuries in color, and each piece's type, resistances, temperature range, storage and slots. The app comes with a figure and plain armor of its own design; armor models you build yourself replace them. The game doesn't tell when an injury is healed, so after a medical bed it says "may be treated"; click ✕ to remove it. Armor stats are from the [Star Citizen Wiki](https://starcitizen.tools) (CC BY-SA 4.0).
 
 **Models of the game's ships are not included.** They are Cloud Imperium Games' artwork and may not be shared. You would have to make your own, on your own PC, from your own game files, and choose that folder in Settings. Without them the app's own ship is shown instead. [DEVELOPING.md](DEVELOPING.md) has the details, and how to build the app.
 

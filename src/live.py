@@ -5,6 +5,8 @@ dashboard follows the Hub at 10 frames a second. Nothing is converted while no d
 import functools, threading, time
 from collections import deque
 
+import person
+
 RATE = 0.1
 LINK = {"connected": ("LIVE", "Live telemetry from the game"),
         "waiting": ("UNAVAILABLE", "Start the game with Game Telemetry on"),
@@ -102,5 +104,5 @@ def simulated(start=0.0):
     sim = Simulator()
     sim.loop_start -= start
     while True:
-        yield to_dict(sim.message())
+        yield {**to_dict(sim.message()), "me": person.DEMO}
         time.sleep(RATE)

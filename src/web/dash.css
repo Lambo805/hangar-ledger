@@ -142,6 +142,24 @@ h2 { margin: 0 0 .6rem; font-size: .8rem; letter-spacing: .18em; text-transform:
 #gun-list:empty { display: none; }
 body:not(.piloting) #components, body.piloting #vitals, body.piloting #power-chips { display: none; }
 
+/* on foot: your character, injuries and armor */
+.foot-only { display: none; }
+body.unseated #body { display: flex; flex-direction: column; flex: 1 1 24rem; min-height: 0; }
+body.unseated #armor { display: block; }
+.body-view { position: relative; flex: 1; min-height: 20rem; }
+.body-view canvas { position: absolute; inset: 0; width: 100%; height: 100%; cursor: grab; touch-action: none; }
+.body-view canvas:active { cursor: grabbing; } .body-view.flat canvas { visibility: hidden; }
+.hurt-list { position: absolute; left: 0; top: 0; display: grid; gap: .35rem; justify-items: start; }
+.hurt { background: #0b121bd0; border-left: .3rem solid #e0b020; border-radius: .3rem; padding: .2rem .6rem; font-size: .95rem; }
+.hurt b { text-transform: capitalize; margin-right: .3rem; } .hurt.none { border-color: var(--ok); color: var(--muted); }
+.hurt.moderate { border-color: #ff7a1a; } .hurt.severe { border-color: var(--bad); } .hurt.severe b { color: var(--bad); }
+.hurt.maybe { opacity: .65; border-left-style: dashed; }
+.hurt button { background: none; border: 0; color: var(--muted); cursor: pointer; font: inherit; padding: 0 .2rem; }
+.piece { border-bottom: 1px solid var(--line); padding: .35rem 0; } .piece b { font-size: 1rem; }
+.facts { display: flex; flex-wrap: wrap; gap: .1rem .9rem; font-size: .82rem; } .facts i { font-style: normal; color: var(--muted); }
+.badge.light, .badge.medium, .badge.heavy { color: var(--accent); }
+#also { margin-top: .4rem; }
+
 /* a window wider than it is tall: the ship on the right, everything else on the left */
 body.wide #dash { display: grid; max-width: none; gap: .7rem; padding: .7rem; grid-template-columns: 1fr 1fr;
   grid-template-rows: auto auto auto auto 1fr auto;
@@ -152,8 +170,9 @@ body.wide #components, body.wide #vitals { grid-area: own; } body.wide #ftr { gr
 body.wide .panel { border-radius: .7rem; }
 body.wide .ship-view { flex: 1; height: auto; min-height: 13rem; }
 body.wide .log { max-height: 1.6rem; }
-body.wide.unseated #dash { grid-template-columns: minmax(0, 60rem); justify-content: center; grid-template-rows: auto auto 1fr auto;
-  grid-template-areas: "alarm" "hdr" "own" "ftr"; }
+body.wide.unseated #dash { grid-template-rows: auto auto auto 1fr auto; grid-template-areas: "alarm alarm" "hdr body" "own body" "armor body" "ftr ftr"; }
+body.wide #body { grid-area: body; } body.wide #armor { grid-area: armor; }
+body.wide.unseated #vitals .value { font-size: 1.3rem; } body.wide.unseated #vitals .bar { height: .6rem; }
 body.demo #link-text { color: var(--warn); font-weight: 700; }
 
 /* footer */
@@ -166,6 +185,11 @@ body.demo #link-text { color: var(--warn); font-weight: 700; }
 
 /* context: on foot / EVA */
 body.unseated .vehicle-only { display: none; }
+body.unseated:not(.wide) #dash { display: grid; grid-template-columns: 9fr 10fr; grid-template-rows: auto auto auto minmax(0, 1fr) auto; }
+body.unseated:not(.wide) #dash > * { grid-column: 1 / -1; } body.unseated:not(.wide) #dash > .hidden { display: none; }
+body.unseated:not(.wide) #dash > #body { grid-column: 1; } body.unseated:not(.wide) #dash > #armor { grid-column: 2; }
+body.unseated:not(.wide) #dash > :is(#body, #armor) { grid-row: 4; } body.unseated:not(.wide) #dash > footer { grid-row: 5; }
+body.unseated:not(.wide) .piece .row { flex-wrap: wrap; gap: 0 .5rem; } body.unseated:not(.wide) .body-view { min-height: 0; }
 body.unseated #vitals { order: -1; }
 body.unseated #hdr { order: -2; }
 body.unseated #vitals .value { font-size: 1.8rem; }

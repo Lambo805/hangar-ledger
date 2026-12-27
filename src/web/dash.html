@@ -121,6 +121,21 @@
       <div id="gun-list" class="comp-list guns"></div>
     </section>
 
+    <!-- BODY: on foot, your armor and injuries -->
+    <section id="body" class="panel foot-only">
+      <h2>Condition</h2>
+      <div id="body-view" class="body-view">
+        <canvas id="body-canvas" aria-label="Your character, armor and injuries in 3D"></canvas>
+        <div id="hurt-list" class="hurt-list"></div>
+        <div id="body-note" class="ship-note small"></div>
+      </div>
+    </section>
+    <section id="armor" class="panel foot-only">
+      <h2>Armor worn</h2>
+      <div id="armor-list"></div>
+      <div id="also" class="small muted"></div>
+    </section>
+
     <!-- VITALS -->
     <section id="vitals" class="panel">
       <div class="row">
@@ -177,6 +192,7 @@
   </dialog>
 
   <script src="ship3d.js"></script>
+  <script src="figure3d.js"></script>
   <script src="parts.js"></script>
   <script src="dash.js"></script>
 </body>

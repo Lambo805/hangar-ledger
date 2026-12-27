@@ -9,6 +9,9 @@ const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<
 
 const Ship3D = createShip3D({ box: $("ship-view"), canvas: $("ship-canvas"), tagBox: $("ship-tags"), note: $("ship-note") });
 
+const Figure3D = createFigure3D({ box: $("body-view"), canvas: $("body-canvas"), note: $("body-note") });
+let me = { worn: [], also: [], hurt: [] };
+
 let lastFrameAt = 0;
 let lastSeq = null;
 
@@ -164,6 +167,37 @@ function setLink(link) {
   $("link-text").title = link.detail || "";
 }
 
+// ---------------------------------------------------------------- on foot: injuries and armor
+const RESIST = { physical: "Physical", energy: "Energy", distortion: "Distortion", thermal: "Thermal", biochemical: "Biochemical", stun: "Stun", impact: "Impact" };
+function armorLines(s) {
+  const r = s.resist || {}, main = ["physical", "energy", "distortion", "thermal", "biochemical"], same = main.every((k) => r[k] === r.physical);
+  const out = same && r.physical !== undefined ? [["Damage", `−${r.physical}%`]] : main.filter((k) => r[k] !== undefined).map((k) => [RESIST[k], `−${r[k]}%`]);
+  for (const k of ["stun", "impact"]) if (r[k]) out.push([RESIST[k], `−${r[k]}%`]);
+  if (s.temp) out.push(["Temp", `${s.temp[0]} to ${s.temp[1]} °C`]);
+  if (s.rad) out.push(["Radiation", `${s.rad.toLocaleString()} REM${s.scrub ? `, clears ${s.scrub}/s` : ""}`]);
+  if (s.g) out.push(["G resist", String(s.g).replace("-", "−")]);
+  if (s.store) out.push(["Storage", `${s.store.toLocaleString()} µSCU`]);
+  const ports = Object.entries(s.ports || {}).map(([k, n]) => `${n} ${k}${n > 1 ? "s" : ""}`);
+  if (ports.length) out.push(["Holds", ports.join(", ")]);
+  return out;
+}
+function drawMe() {
+  $("armor-list").innerHTML = me.worn.length ? me.worn.map((w) => {
+    const lines = armorLines(w.stats || {});
+    return `<div class="piece"><div class="row"><b>${esc(w.name)}</b><span class="grow"></span><span class="badge ${esc(w.weight)}">${esc((w.stats || {}).type || w.weight || w.slot)}</span></div>
+      <div class="facts">${lines.map(([k, v]) => `<span><i>${esc(k)}</i> ${esc(v)}</span>`).join("") || "<span>No stats for this piece</span>"}</div></div>`;
+  }).join("") : '<div class="muted">No armor seen on you yet. It shows after you load in or put some on.</div>';
+  $("also").textContent = me.also.length ? `Carrying: ${me.also.join(", ")}` : "";
+  $("hurt-list").innerHTML = me.hurt.length ? me.hurt.map((h) => `<div class="hurt ${esc(h.level)} ${h.maybe ? "maybe" : ""}"><b>${esc(h.part)}</b> ${esc(h.level)} · tier ${h.tier}${h.maybe ? " · may be treated" : ""}
+    <button data-healed="${esc(h.part)}" title="It's been treated: remove it" aria-label="Remove the ${esc(h.part)} injury">✕</button></div>`).join("") : '<div class="hurt none">No injuries reported</div>';
+  fit();
+  if (document.body.classList.contains("unseated")) Figure3D.update(me);
+}
+$("hurt-list").addEventListener("click", (e) => {
+  const part = e.target.dataset.healed;
+  if (part && mode !== "sim") fetch("/api/healed", { method: "POST", headers: { "X-Hangar": "1", "Content-Type": "application/json" }, body: JSON.stringify({ part }) }).catch(() => {});
+});
+
 // ---------------------------------------------------------------- render
 let prevQt = "";
 function render(f) {
@@ -179,6 +213,7 @@ function render(f) {
   // header
   const loco = strip(st.locomotion, "ACTOR_LOCOMOTION_STATE_");
   document.body.classList.toggle("unseated", !veh);
+  if (!veh) Figure3D.update(me);
   const piloting = !!veh && loco === "SEATED" && st.crew_role === "ACTOR_CREW_ROLE_PILOT";
   if (piloting !== document.body.classList.contains("piloting")) { document.body.classList.toggle("piloting", piloting); fit(); }
   if (piloting) drawComponents(veh, f.weapons && f.weapons.weapons);
@@ -378,6 +413,7 @@ function connect() {
   feed.onmessage = (ev) => {
     const msg = JSON.parse(ev.data);
     setLink(msg.link);
+    if (msg.me) { me = msg.me; drawMe(); }
     if (!msg.frame) return;
     const seq = msg.frame.header && msg.frame.header.sequence;
     if (seq !== undefined && seq === lastSeq) return; // repeated frame

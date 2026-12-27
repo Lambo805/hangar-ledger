@@ -144,6 +144,9 @@ MOVE_RE = re.compile(r"<Add Inventory Management Move> .*?Type\[(Store|Move)\] S
 STORE_RE = re.compile(r"<Inventory Mgmt Request Queued> .*?Type\[Store\] .*?Target Inventory\[([^\]]*)\].*? Item\[(\S+?)_(\d{9,})[\] ]")
 SAVE_RE = re.compile(r"<Loadout Save Entries> The loadout save of entity (\d+) ")
 PART_RE = re.compile(r"\s(Attach|Detach) EntityId\[(\d+)\], EntityClass\[([^\]]+)\], Parent\[\d+\], Port\[([^\]]+)\]")
+HURT_RE = re.compile(r'Added notification "(Minor|Moderate|Severe) Injury Detected - (Head|Torso|Left arm|Right arm|Left leg|Right leg) - Tier (\d)', re.I)
+BED_RE = re.compile(r'Added notification "Medical Bed: ')
+ONE_EACH = {"Armor_Helmet", "Armor_Torso", "Armor_Arms", "Armor_Legs", "Armor_Undersuit", "backpack"}      # ports that hold one item
 WORN_PORTS = {"Armor_Helmet", "helmethook_attach", "Armor_Torso", "Armor_Arms", "Armor_Legs", "Armor_Undersuit", "backpack", "wep_sidearm",
               "wep_stocked_2", "wep_stocked_3", "utility_attach_1", "utility_attach_2", "Eye_Accessories_ItemPort"}
 LEARN_HINT = re.compile(r"hangar|Location\[|channel|control token|Spawn|ASOP|Inventory|Quantum", re.I)
@@ -171,6 +174,7 @@ class State:
         self.buys, self.buying = [], None
         self.fits, self.fit = [], None
         self.gear = {}           # item entity id -> where it is now
+        self.hurt = {}           # body part -> injury; the game never says when one is healed, so it becomes a "maybe"
         self.left = None         # (entity id, time) of the ship we got out of last
         self.aboard = None       # name of the ship you're in right now, from telemetry
         self.live_until = 0.0    # while game telemetry is streaming, the current location is always fresh
@@ -267,6 +271,13 @@ class State:
                 self.ship(self.cur, m.group(1), self.label if self.own else None)
                 self.leave("left pilot seat")
             hit = True
+        if "Added notification" in line:
+            if m := HURT_RE.search(line):
+                self.hurt[m[2].lower()] = {"level": m[1].lower(), "tier": int(m[3]), "maybe": False, "t": self.ts or ""}
+                self.dirty = hit = True
+            elif BED_RE.search(line):
+                self.maybe_healed()
+                hit = True
         if "buyrequest>" in line.lower() or "RmShopFlowResponse>" in line:
             hit = self.shop(line) or hit
         elif "<AttachmentReceived>" in line or "Inventory Management Move>" in line or "Inventory Mgmt Request Queued>" in line:
@@ -275,6 +286,10 @@ class State:
             hit = self.refit(line) or hit
         if learn and not hit and LEARN_HINT.search(line) and len(self.learn) < 4000:
             self.learn.append(line)
+
+    def maybe_healed(self):
+        for h in self.hurt.values():
+            h["maybe"] = True
 
     def shop(self, line):
         """Purchases: the request names the item, the answer after it says whether it went through."""
@@ -302,13 +317,19 @@ class State:
             if int(eid) < 300_000_000_000:           # the stand-in character shown while loading, not yours
                 return True
             if port == "Body_ItemPort":              # you just loaded in: what follows is everything you have on
+                self.maybe_healed()
                 for k, g in list(self.gear.items()):
                     if g["worn"]:
                         g.update(worn=False, loc=None, t=self.ts)
                     elif g["loc"] == "On person":        # was in a pocket or backpack last session: can't tell any more
                         del self.gear[k]
             elif port in WORN_PORTS and (items.is_gear(code) or port == "Eye_Accessories_ItemPort") and not items.SKIP.search(code):
+                if port in ONE_EACH:             # it took the place of the one before
+                    for g in self.gear.values():
+                        if g["worn"] and g.get("port") == port and g["eid"] != eid:
+                            g.update(worn=False, loc=None)
                 self.keep(eid, code, "On person", True)
+                self.gear[eid]["port"] = port
             return True
         if m := MOVE_RE.search(line):
             kind, src, dst, what, ent = m.groups()

@@ -19,6 +19,9 @@ Item names (item_names.json)
   Names of in-game items. They belong to Cloud Imperium Games.
 
 Fonts: Inter (Inter-OFL.txt) and Rajdhani (Rajdhani-OFL.txt), SIL Open Font License 1.1
+Live dashboard, 3D ship view and demo flight: from Sidecar, MIT (Sidecar-MIT.txt)
+3D ship models are not part of the app. They are made on your PC from your own game files,
+  belong to Cloud Imperium Games and must not be shared.
 Program parts: see the other files in this folder
   Python (PSF), grpcio (Apache-2.0), protobuf (BSD-3-Clause), pystray (LGPL-3.0),
   Pillow (MIT-CMU), six (MIT), typing_extensions (PSF), libffi (MIT), zlib, bzip2, expat (MIT),

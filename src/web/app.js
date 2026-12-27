@@ -74,6 +74,32 @@ function pic(name, cls) {
   if (!picUrl.has(k)) try { picUrl.set(k, URL.createObjectURL(new Blob([Uint8Array.from(atob(m[2]), x => x.charCodeAt(0))], {type: m[1]}))); } catch (e) { return ''; }
   return `<img class="${cls}" src="${picUrl.get(k)}" alt="${esc(name)}">`;
 }
+/* 3D models, if they have been built on this PC: ship name -> {cls, name}, or null when there is none */
+const models = new Map();
+let view3d = null, gearUp = false, shown3d = null;
+async function askModels() {
+  const names = [...new Set(S.ships.map(s => s.name))].filter(n => n && !models.has(n));
+  if (!names.length || !info || !info.models || !info.models.count) return;
+  names.forEach(n => models.set(n, null));
+  const d = await hangar.api('ship-models', {names}).catch(() => { names.forEach(n => models.delete(n)); return {}; });
+  if (names.filter(n => d[n] && models.set(n, d[n])).length) redrawFleet();
+}
+const redrawFleet = () => { if (tab === 'fleet' && !(document.activeElement && document.activeElement.closest('#fleet input, #fleet select'))) render(); };
+const draw3d = () => view3d.update({class_name: shown3d.cls, name: shown3d.name, flight: {state: {gear: gearUp ? 'RETRACTED' : 'DEPLOYED'}}});
+function open3d(name) {
+  shown3d = models.get(name); if (!shown3d) return;
+  $('#s3name').textContent = name; gearUp = false; $('#s3gear').textContent = 'Raise landing gear';
+  $('#s3note').textContent = 'Drag to turn it.' + (nrm(shown3d.name) === nrm(name) ? '' : ` Model: ${shown3d.name}.`);
+  $('#ship3d').showModal();
+  view3d ||= createShip3D({box: $('#s3view'), canvas: $('#s3canvas'), tagBox: $('#s3tags'), note: document.createElement('span')});
+  draw3d();
+}
+/* the one ship in the ledger that you're in right now, if it's clear which */
+function aboardId() {
+  if (!info || !info.aboard) return null;
+  const a = nrm(info.aboard), same = S.ships.filter(s => nrm(s.name) === a), near = same.length ? same : S.ships.filter(s => samePart(s.name, info.aboard));
+  return near.length === 1 ? near[0].id : null;
+}
 const samePart = (a, b) => { a = nrm(a); b = nrm(b); return a.length > 2 && b.length > 2 && (a.includes(b) || b.includes(a)); };
 const usd = v => '$' + (+v).toLocaleString();
 /* one set of specs per ship: RSI data first, then the wiki */
@@ -239,6 +265,7 @@ function rFleet() {
     cargo: (a, b) => (facts(b.name).cargo || 0) - (facts(a.name).cargo || 0) || byName(a, b), price: (a, b) => (facts(b.name).price || 0) - (facts(a.name).price || 0) || byName(a, b),
     upg: (a, b) => upCount(b) - upCount(a) || byName(a, b), source: (a, b) => String(a.source).localeCompare(String(b.source)) || byName(a, b)}[F.fsort || 'name'] || byName);
   const uniq = f => [...new Set(S.ships.map(f))].filter(Boolean).sort();
+  askModels(); const here = aboardId();
   $('#fleet').innerHTML = `${sampleNote()}<div class="bar"><input id="fq" type="search" placeholder="Search ships, components, liveries, notes" value="${esc(fq)}"><button class="pri" id="addShip">Add ship</button></div>
   <div class="bar filters">${vsel('floc', 'All locations', uniq(s => s.loc || NOLOC))}${vsel('fmfr', 'All makers', uniq(mfrOf))}${vsel('fsrc', 'All sources', uniq(s => s.source))}${vsel('fstat', 'Any status', uniq(s => s.status || 'No status'))}${vsel('fliv', 'Any livery', ['Custom livery', 'Stock livery'])}${vsel('fupg', 'Stock or upgraded', ['Upgraded', 'All stock'])}${vsort('fsort', [['name', 'Name A–Z'], ['name-d', 'Name Z–A'], ['loc', 'Location'], ['mfr', 'Maker'], ['source', 'Source'], ['seen', 'Last seen in game'], ['upg', 'Most upgraded'], ['cargo', 'Most cargo'], ['price', 'Highest price']], 'name')}<button class="vmore" aria-expanded="${!!F.more}">${F.more ? 'Hide ship specs' : 'Filter by ship specs'}</button></div>
   ${F.more || SPECF.some(k => F[k]) ? `<div class="bar filters">${uniq(s => facts(s.name).type).length ? vsel('ftype', 'Any role', uniq(s => cap(facts(s.name).type))) : ''}${vsel('fsize', 'Any size', uniq(s => cap(facts(s.name).size)))}${vsel('fcrew', 'Any crew', Object.keys(CREW))}${vsel('fcargo', 'Any cargo', Object.keys(CARGO))}</div>` : ''}
@@ -246,11 +273,11 @@ function rFleet() {
     (list.length ? `<div class="grid">${list.map(s => {
       const n = upCount(s);
       return `<article class="card">${pic(s.name, 'pic')}<div><h3>${esc(s.nick || s.name)}</h3>${s.nick ? `<div class="note" style="margin:2px 0 0">${esc(s.name)}</div>` : ''}</div>
-      <div class="meta"><span class="chip">${esc(s.loc || (s.status === 'Deliverable' ? 'Any ASOP' : 'Unknown'))}</span><span class="chip">${esc(s.source)}</span>${s.ins ? `<span class="chip">${esc(s.ins)}</span>` : ''}${s.status ? `<span class="chip ${/Destroyed|Claim|Impound/.test(s.status) ? 'up' : ''}">${esc(s.status)}</span>` : ''}${s.seen ? `<span class="chip seen">Seen in game ${esc(String(s.seen).slice(0, 10))}</span>` : ''}<span class="chip ${s.livery && s.livery !== 'Stock' ? 'up' : ''}">Livery: ${esc(s.livery || 'Stock')}</span><span class="chip ${n ? 'up' : s.comps.length && s.comps.every(c => c.stock) ? 'st' : ''}">${n ? n + ' upgraded' : !s.comps.length ? 'Loadout not scanned' : s.comps.every(c => c.stock) ? 'All stock' : 'Loadout logged'}</span></div>${refShipLine(s)}
+      <div class="meta">${s.id === here ? '<span class="chip now">You\'re in it now</span>' : ''}<span class="chip">${esc(s.loc || (s.status === 'Deliverable' ? 'Any ASOP' : 'Unknown'))}</span><span class="chip">${esc(s.source)}</span>${s.ins ? `<span class="chip">${esc(s.ins)}</span>` : ''}${s.status ? `<span class="chip ${/Destroyed|Claim|Impound/.test(s.status) ? 'up' : ''}">${esc(s.status)}</span>` : ''}${s.seen ? `<span class="chip seen">Seen in game ${esc(String(s.seen).slice(0, 10))}</span>` : ''}<span class="chip ${s.livery && s.livery !== 'Stock' ? 'up' : ''}">Livery: ${esc(s.livery || 'Stock')}</span><span class="chip ${n ? 'up' : s.comps.length && s.comps.every(c => c.stock) ? 'st' : ''}">${n ? n + ' upgraded' : !s.comps.length ? 'Loadout not scanned' : s.comps.every(c => c.stock) ? 'All stock' : 'Loadout logged'}</span></div>${refShipLine(s)}
       ${s.comps.length ? `<div class="strip" aria-hidden="true">${s.comps.map(c => `<i class="${c.stock ? '' : c.stock === false ? 'u' : 'n'}"></i>`).join('')}</div>
       <ul class="comps">${runs(s.comps).map(([c, n]) => `<li class="${c.stock === false ? 'u' : ''}"><em>${FITTED.includes(c.slot) ? '└ ' : ''}${esc(c.slot)}</em><b>${n > 1 ? n + '× ' : ''}${esc(c.item || '—')}${c.grade ? ' · ' + esc(c.grade) : ''}${c.stock === false ? ' ▲' : ''}</b></li>`).join('')}</ul>` : (sdStock(s.name).length ? '' : '<p class="note">No components logged yet.</p>')}${stockLine(s)}
       ${s.notes ? `<p class="note">${esc(s.notes)}</p>` : ''}
-      <div class="act"><button data-edit-ship="${esc(s.id)}">Edit</button></div></article>`;
+      <div class="act"><button data-edit-ship="${esc(s.id)}">Edit</button>${models.get(s.name) ? `<button data-act="open3d" data-name="${esc(s.name)}">View in 3D</button>` : ''}</div></article>`;
     }).join('')}</div>` : `<div class="empty">${S.ships.length ? 'No ships match these filters.' : 'No ships yet. Bring in your hangar on the Import &amp; backup tab, add a ship yourself, or fly one in game and it will show up here.'}</div>`);
 }
 
@@ -372,6 +399,9 @@ function rSettings() {
   $('#settings').innerHTML = `<div class="set">${msgBox()}
   <div><h2>Star Citizen folder</h2><p>${stateOf(LOGS, k.log)}${k.build ? ` <span class="note">Game build ${esc(k.build)}</span>` : ''}</p>${folderBox(s.settings.folder)}</div>
   <div><h2>Game telemetry</h2><p>${stateOf(TEL, k.telemetry)}</p><p class="note">Optional. Gives exact locations when you leave a ship, and the guns fitted to ships you pilot.</p>${telHelp}${telBox(s.passphrase)}</div>
+  <div><h2>Live dashboard and 3D ships</h2><p class="note">The dashboard is a second window made for a portrait monitor: flight, shields on a 3D model of your ship, quantum travel and vitals, live from the game's telemetry. Drag it to that monitor and press F11 for full screen.</p>
+  <p>${s.models.count ? `${s.models.count} ship models in ${esc(s.models.folder)}` : `<span class="state bad">No ship models found</span> in ${esc(s.models.folder)}`}</p><p class="note">The models are made on this PC from your own game files. They're game artwork, so don't share them.</p>
+  <div class="row"><button class="pri" data-act="dash">Open the live dashboard</button><button data-act="models">Choose the models folder</button></div></div>
   <div><h2>Screen scans</h2><p class="note">Some things aren't in the game's log, such as parts you've never changed. Press a key in game to read them off the screen: <b>Ctrl+Alt+F9</b> at an ASOP terminal for ship locations, <b>Ctrl+Alt+F10</b> on a tab of the mobiGlas Vehicle Loadout Manager for parts. A high second beep means it was read, a low one means try again. The game must run in Borderless or Windowed mode. Screenshots stay on this PC and are deleted after two weeks.</p>
   <label class="tick"><input type="checkbox" data-set="hotkeys"${s.settings.hotkeys ? ' checked' : ''}><span>Use the scan keys</span></label><button data-act="scans">Open the scans folder</button></div>
   <div><h2>Starting and closing</h2><label class="tick"><input type="checkbox" data-set="startup"${s.startup ? ' checked' : ''}><span>Start with Windows, in the background</span></label>
@@ -415,6 +445,11 @@ const draw = () => render();
 const download = path => { const a = document.createElement('a'); a.href = '/api/' + path; a.download = ''; document.body.append(a); a.click(); a.remove(); };
 async function act(what, el) {
   const A = hangar.api; msg = null; if (document.activeElement) document.activeElement.blur();
+  if (what === 'dash') { await A('show', {what: 'dash'}); return; }
+  if (what === 'open3d') { open3d(el.dataset.name); return; }
+  if (what === 'close3d') { $('#ship3d').close(); return; }
+  if (what === 'gear3d') { gearUp = !gearUp; el.textContent = gearUp ? 'Lower landing gear' : 'Raise landing gear'; draw3d(); return; }
+  if (what === 'models') { const d = await A('browse', {title: 'Choose the folder with the 3D ship models'}); if (d.path) { info = await A('settings', {models: d.path}); models.clear(); msg = {text: 'Using ' + info.models.folder + '.'}; } draw(); return; }
   if (what === 'backup' || what === 'report') { if (what === 'backup') await flush(); download(what); return; }
   if (['data', 'scans', 'backups'].includes(what)) { await A('open', {what}); return; }
   if (what === 'browse') { const d = await A('browse', {}); if (d.path) { if ($('#gameFolder')) $('#gameFolder').value = ''; info = await A('settings', {folder: d.path}); msg = {text: 'Using ' + info.settings.folder + '.'}; } draw(); return; }
@@ -1031,7 +1066,7 @@ async function connect() {
 }
 
 /* ---------- live tracking ---------- */
-let info = null, gone = false, seenGame = '';
+let info = null, gone = false, seenGame = '', wasAboard = null, modelCount = 0;
 const liveText = () => gone ? 'Not running' : info && info.tracker.log === 'watching' ? (info.online && info.location ? 'Tracking · you\'re at ' + info.location : 'Tracking') : 'Saved';
 function bar(text, label, go) {
   const b = $('#deskBar'); b.hidden = !text; if (!text) return;
@@ -1059,8 +1094,11 @@ async function live() {
         else if (t.telemetry === 'rejected') bar('The game rejected the telemetry passphrase. It changes when you press Regenerate in game.', 'Open Settings', toSet);
         else if (info.note && F.noteSeen !== info.note) bar(info.note, 'OK', () => { setF('noteSeen', info.note); bar(''); });
         else if (!updBar()) bar('');
+        if (info.models.count !== modelCount) { modelCount = info.models.count; models.clear(); }      /* more were built */
+        if (info.aboard !== wasAboard) { wasAboard = info.aboard; redrawFleet(); }
+        else if (tab === 'fleet') askModels();
         if (!busy) say(liveText());
-        const k = JSON.stringify([t, info.lines.length, info.lines.at(-1), info.passphrase, info.startup, info.settings, info.update]);
+        const k = JSON.stringify([t, info.lines.length, info.lines.at(-1), info.passphrase, info.startup, info.settings, info.update, info.models]);
         if (tab === 'settings' && k !== shown) { shown = k; const box = document.querySelector('.logbox'), y = window.scrollY; rSettings(); window.scrollTo(0, y); if (box) { const n = document.querySelector('.logbox'); if (n) n.scrollTop = n.scrollHeight; } }
       }
     } catch (e) { gone = true; say('Not running'); bar(info && info.update && ['downloading', 'installing'].includes(info.update.state) ? 'Installing the update. Hangar Ledger will open again by itself.' : 'Hangar Ledger isn\'t running, so changes can\'t be saved. Open it again from the Start menu.'); }

@@ -17,7 +17,7 @@ i = b.index(struct.pack("<I", 0xFEEF04BD)); a, m, p, q = [*map(int, V.split(".")
 was = struct.unpack("<4H", b[i + 8:i + 16]); was = f"{was[1]}.{was[0]}.{was[3]}"
 fixed = struct.pack("<4H", m, a, q, p)
 b = b[:i + 8] + fixed + fixed + b[i + 24:]
-x, y = was.encode("utf-16le"), V.encode("utf-16le")
+x, y = was.encode("utf-16le"), V.ljust(len(was), "\0").encode("utf-16le")          # a shorter version is padded
 assert len(x) == len(y) and b.count(x) == 2, (was, b.count(x))
 (OUT / "Hangar Ledger.exe").write_bytes(b.replace(x, y))
 print(V, "was", was, sum(f.stat().st_size for f in OUT.rglob("*") if f.is_file()) // 2**20, "MB")

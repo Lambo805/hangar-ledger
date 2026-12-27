@@ -3,7 +3,7 @@ HANGAR LEDGER
 This project is unofficial and independent. It is neither endorsed nor supported by Roberts Space Industries or Cloud Imperium Games.
 
 WHAT IT DOES
-Keeps track of your Star Citizen ships, loadouts and gear, and where you left them. It reads the log the game writes, the game's telemetry if you turn it on, and a screenshot only when you press a scan key. It never changes game files, reads the game's memory or sends commands to the game.
+Keeps track of your Star Citizen ships, loadouts and gear, and where you left them, and shows live flight data in a second window. It reads the log the game writes, the game's telemetry if you turn it on, and a screenshot only when you press a scan key. It never changes game files, reads the game's memory or sends commands to the game.
 
 WHAT IT CAN'T DO
 It can't see items already in storage until you wear, buy or move them. It can't tell a rental from a ship you own. A game patch can stop parts of it from working. It has been tested with the game in English only.

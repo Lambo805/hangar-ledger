@@ -172,6 +172,7 @@ class State:
         self.fits, self.fit = [], None
         self.gear = {}           # item entity id -> where it is now
         self.left = None         # (entity id, time) of the ship we got out of last
+        self.aboard = None       # name of the ship you're in right now, from telemetry
         self.live_until = 0.0    # while game telemetry is streaming, the current location is always fresh
         self.events, self.learn, self.scans = [], [], []
         self.ts = None
@@ -706,8 +707,8 @@ def tidy_scans(out, days=14):
 class Tracker:
     """Runs everything in the background; the app starts, stops and restarts it when settings change."""
 
-    def __init__(self, out):
-        self.out, self.st = Path(out), State()
+    def __init__(self, out, hub=None):
+        self.out, self.st, self.hub = Path(out), State(), hub
         self.stop = threading.Event()
         self.thread = None
         self.status = {"log": "off", "build": None, "folder": None, "telemetry": "off", "names": 0}
@@ -744,7 +745,7 @@ class Tracker:
             return
         self.status["telemetry"] = "waiting"
         threading.Thread(target=telemetry.run, args=(self.st, pp, LOCK, log, place, known_name, self.tel_stop,
-                                                     lambda s: self.status.__setitem__("telemetry", s)), daemon=True).start()
+                                                     lambda s: self.status.__setitem__("telemetry", s), self.hub), daemon=True).start()
 
     # the work --------------------------------------------------------------
     def _run(self, folder, stop):

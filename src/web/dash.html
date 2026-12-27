@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Hangar Ledger live</title>
+  <link rel="icon" href="icon.png" />
+  <link rel="stylesheet" href="dash.css" />
+</head>
+<body class="unseated">
+  <main id="dash">
+
+    <!-- HEADER -->
+    <header id="hdr" class="panel">
+      <div class="row hdr-top">
+        <span id="link-dot" class="dot"></span>
+        <span id="link-text" class="muted">Connecting…</span>
+        <span class="grow"></span>
+        <span id="clock" class="mono muted"></span>
+        <button id="btn-setup" class="icon-btn" title="Setup">⚙</button>
+      </div>
+      <div class="row hdr-ship">
+        <div class="ship">
+          <div id="ship-name" class="ship-name">No vehicle</div>
+          <div id="ship-maker" class="muted small"></div>
+        </div>
+        <span class="grow"></span>
+        <span id="master-mode" class="badge">—</span>
+      </div>
+      <div id="loc" class="loc">Location unknown</div>
+      <div class="row chips">
+        <span id="jur" class="chip">—</span>
+        <span id="armistice" class="chip hidden">Armistice</span>
+        <span id="crimestat" class="chip hidden">CrimeStat 0</span>
+        <span class="grow"></span>
+        <span id="uec" class="mono uec">— aUEC</span>
+      </div>
+    </header>
+
+    <!-- FLIGHT -->
+    <section id="flight" class="panel vehicle-only">
+      <h2>Flight</h2>
+      <div class="flight-main">
+        <div class="readout big">
+          <div class="label">Speed</div>
+          <div><span id="spd" class="value">0</span><span class="unit">m/s</span></div>
+        </div>
+        <div class="readout">
+          <div class="label">Radar alt</div>
+          <div><span id="ralt" class="value">—</span><span id="ralt-u" class="unit">m</span></div>
+        </div>
+        <div class="readout">
+          <div class="label">Altitude ASL</div>
+          <div><span id="alt" class="value">—</span><span id="alt-u" class="unit">m</span></div>
+        </div>
+        <div class="readout">
+          <div class="label">Vertical speed</div>
+          <div><span id="vsi" class="value">0</span><span class="unit">m/s</span></div>
+        </div>
+        <div class="readout">
+          <div class="label">G load</div>
+          <div><span id="g" class="value">1.0</span><span class="unit">G</span> <span id="gpeak" class="muted small"></span></div>
+        </div>
+      </div>
+      <div class="tape-wrap">
+        <div id="tape" class="tape"></div>
+        <div class="tape-mark"></div>
+        <div id="hdg" class="tape-num mono">000°</div>
+      </div>
+      <div class="bars">
+        <div class="bar-row"><span class="label">H₂ fuel</span><div class="bar"><i id="b-h2"></i></div><span id="t-h2" class="mono pct"></span></div>
+        <div class="bar-row"><span class="label">QT fuel</span><div class="bar"><i id="b-qf"></i></div><span id="t-qf" class="mono pct"></span></div>
+        <div class="bar-row"><span class="label">Boost</span><div class="bar"><i id="b-boost"></i></div><span id="t-boost" class="mono pct"></span></div>
+      </div>
+      <div class="row chips" id="flight-chips"></div>
+    </section>
+
+    <!-- SYSTEMS -->
+    <section id="systems" class="panel vehicle-only">
+      <h2>Systems</h2>
+      <div id="annun" class="annun"></div>
+      <div id="ship-view" class="ship-view flat">
+        <canvas id="ship-canvas" aria-label="Ship and shields in 3D"></canvas>
+        <svg id="shield-svg" viewBox="0 0 200 200" aria-label="Shields"></svg>
+        <div id="ship-tags"></div>
+        <div id="ship-note" class="ship-note small"></div>
+        <div class="shield-txt"><span class="label">Shields</span> <span id="sh-lvl" class="mono">—</span></div>
+      </div>
+      <div class="bar-row hull"><span class="label">Hull</span><div class="bar"><i id="b-hull"></i></div><span id="t-hull" class="mono pct"></span></div>
+      <div class="row chips" id="power-chips"></div>
+      <div class="row chips" id="ifcs-chips"></div>
+      <div class="row chips" id="cm-chips"></div>
+    </section>
+
+    <!-- QUANTUM -->
+    <section id="quantum" class="panel vehicle-only">
+      <div class="row">
+        <h2>Quantum</h2>
+        <span class="grow"></span>
+        <span id="qt-state" class="badge">—</span>
+      </div>
+      <div class="qt-body">
+        <div id="qt-dest" class="qt-dest">No destination</div>
+        <div class="qt-eta-row">
+          <div><div class="label">ETA</div><div id="qt-eta" class="qt-eta mono">--:--</div></div>
+          <div><div class="label">Remaining</div><div id="qt-dist" class="qt-dist mono">—</div></div>
+        </div>
+        <div class="bar-row"><span class="label">Spool</span><div class="bar"><i id="b-spool"></i></div><span id="t-spool" class="mono pct"></span></div>
+        <div class="bar-row"><span class="label">Calibration</span><div class="bar"><i id="b-cal"></i></div><span id="t-cal" class="mono pct"></span></div>
+      </div>
+    </section>
+
+    <!-- VITALS -->
+    <section id="vitals" class="panel">
+      <div class="row">
+        <h2>Vitals</h2>
+        <span class="grow"></span>
+        <span id="locomotion" class="badge">—</span>
+      </div>
+      <div class="bars">
+        <div class="bar-row"><span class="label">Health</span><div class="bar"><i id="b-hp"></i></div><span id="t-hp" class="mono pct"></span></div>
+        <div class="bar-row"><span class="label">Oxygen</span><div class="bar"><i id="b-o2"></i></div><span id="t-o2" class="mono pct"></span></div>
+        <div class="bar-row"><span class="label">Hunger</span><div class="bar"><i id="b-food"></i></div><span id="t-food" class="mono pct"></span></div>
+        <div class="bar-row"><span class="label">Thirst</span><div class="bar"><i id="b-water"></i></div><span id="t-water" class="mono pct"></span></div>
+      </div>
+      <div class="vital-grid">
+        <div class="readout"><div class="label">Heart rate</div><div><span id="hr" class="value">—</span><span class="unit">bpm</span></div></div>
+        <div class="readout"><div class="label">Body temp</div><div><span id="btemp" class="value">—</span><span class="unit">°C</span></div></div>
+        <div class="readout"><div class="label">Outside</div><div><span id="etemp" class="value">—</span><span class="unit">°C</span></div></div>
+        <div class="readout"><div class="label">Gravity</div><div><span id="grav" class="value">—</span><span class="unit">G</span></div></div>
+        <div class="readout"><div class="label">Pressure</div><div><span id="press" class="value">—</span><span class="unit">atm</span></div></div>
+        <div class="readout"><div class="label">Radiation</div><div><span id="rad" class="value">—</span></div></div>
+      </div>
+      <div class="row chips"><span id="breath" class="chip">—</span><span id="intox" class="chip hidden"></span></div>
+    </section>
+
+    <!-- FOOTER -->
+    <footer id="ftr" class="panel">
+      <div class="row perf mono small">
+        <span>FPS <b id="fps">—</b></span>
+        <span>Ping <b id="ping">—</b></span>
+        <span>Loss <b id="loss">—</b></span>
+        <span>Srv <b id="sfps">—</b></span>
+        <span class="grow"></span>
+        <span id="shard" class="muted"></span>
+      </div>
+      <ul id="log" class="log small"></ul>
+    </footer>
+  </main>
+
+  <div id="nosignal" class="nosignal hidden">No telemetry</div>
+
+  <!-- SETUP -->
+  <dialog id="setup">
+    <form method="dialog" id="setup-form">
+      <h2>Setup</h2>
+      <label class="radio"><input type="radio" name="mode" value="live" /> Live game</label>
+      <label class="radio"><input type="radio" name="mode" value="sim" /> Demo flight</label>
+      <p class="muted small">The telemetry passphrase is in Hangar Ledger's Settings. Telemetry stays on this PC, and nothing is ever sent to the game.</p>
+      <div class="row">
+        <button value="cancel" class="btn">Cancel</button>
+        <span class="grow"></span>
+        <button id="setup-save" value="save" class="btn primary">Save</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script src="ship3d.js"></script>
+  <script src="dash.js"></script>
+</body>
+</html>

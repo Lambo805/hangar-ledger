@@ -6,7 +6,8 @@ Read-only: it never sends game actions. Data stays on this PC.
 What it adds to the log reader:
   - your exact current location, so a ship you climb out of gets an exact, certain spot;
   - "somewhere in space" when you're not at a named place, so an old location can't stick;
-  - the weapons fitted to a ship you pilot, sent to Hangar Ledger as a loadout scan.
+  - the weapons fitted to a ship you pilot, sent to Hangar Ledger as a loadout scan;
+  - the ship you're in right now, and everything the live dashboard shows (see live.py).
 
 Turn it on in game: Options > Comms, FOIP, VR & Head Tracking > Game Telemetry = Yes.
 The passphrase from "Game Telemetry Passphrase" is pasted into Settings once and kept encrypted with
@@ -14,14 +15,14 @@ Windows DPAPI (only your Windows account can read it), never in clear text.
 The telemetry bindings in telemetry_proto/ are generated from the Star Citizen SDK proto files,
 used under the Star Citizen Developer Terms (free, non-commercial).
 """
-import ctypes, hashlib, re, sys, time
+import ctypes, hashlib, os, re, sys, time
 from datetime import datetime, timezone
 from pathlib import Path
 
 import items
 
 HERE = Path(__file__).resolve().parent
-ADDR = "127.0.0.1:2942"
+ADDR = os.environ.get("HANGAR_LEDGER_TELEMETRY") or "127.0.0.1:2942"       # the variable is for tests
 
 
 # --- passphrase, encrypted with Windows DPAPI --------------------------------
@@ -91,7 +92,7 @@ def now_iso():
     return datetime.now(timezone.utc).isoformat(timespec="milliseconds").replace("+00:00", "Z")
 
 
-def run(st, passphrase, lock, log, place, known_name, stop, status):
+def run(st, passphrase, lock, log, place, known_name, stop, status, hub=None):
     """Background thread: keeps the tracker's state in step with the game's telemetry until stop is set."""
     sys.path.insert(0, str(HERE / "telemetry_proto"))
     import grpc
@@ -142,9 +143,13 @@ def run(st, passphrase, lock, log, place, known_name, stop, status):
                     log("Telemetry connected: locations now come straight from the game.")
                     waiting_logged = None
                     status("connected")
+                if hub:
+                    hub.publish(frame)
                 ts = now_iso()
+                v = frame.vehicle.state if frame.HasField("vehicle") else None
                 with lock:
                     st.live_until = time.time() + 5
+                    st.aboard = v.name or v.class_name or None if v else None
                 if frame.HasField("actor") and frame.actor.HasField("state"):
                     a = frame.actor.state
                     with lock:
@@ -194,5 +199,6 @@ def run(st, passphrase, lock, log, place, known_name, stop, status):
             log(f"Telemetry error: {e}")
             stop.wait(10)
         finally:
+            st.aboard = None
             if channel:
                 channel.close()

@@ -44,6 +44,7 @@ h1{font-size:clamp(32px,6vw,48px)}
   <div class="top">
     <div><h1>Hangar Ledger</h1><p class="sub">Your ships, loadouts and gear, and where you left them.</p></div>
     <div class="stats" id="stats"></div>
+    <button data-act="dash" id="openDash">Live dashboard</button>
   </div>
   <div id="deskBar" class="syncmsg" hidden style="display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin:14px 0 0"></div>
   <nav class="tabs" role="tablist">
@@ -140,6 +141,12 @@ label{display:grid;gap:4px;font-size:13px;color:var(--mute)}
 
 
 
+<dialog id="ship3d" aria-labelledby="s3name">
+  <div class="s3top"><h2 id="s3name"></h2><button data-act="close3d">Close</button></div>
+  <div id="s3view" class="s3view"><canvas id="s3canvas" aria-label="Ship in 3D"></canvas><div id="s3tags"></div></div>
+  <div class="s3top"><p class="note" id="s3note"></p><button data-act="gear3d" id="s3gear">Raise landing gear</button></div>
+</dialog>
+<script src="ship3d.js"></script>
 <script src="local.js"></script>
 <script src="app.js"></script>
 </body></html>

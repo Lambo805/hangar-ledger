@@ -5,13 +5,15 @@ import ctypes, json, os, platform, re, subprocess, sys, threading, time, traceba
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import live
+import ships
 import telemetry
 import tracker
 import updater
 from server import Server
 from store import Store
 
-APP, VERSION = "Hangar Ledger", "0.1.11"
+APP, VERSION = "Hangar Ledger", "0.2.0"
 WIN = os.name == "nt"
 RUN_KEY = r"Software\Microsoft\Windows\CurrentVersion\Run"
 
@@ -32,14 +34,15 @@ class App:
         if self.store.note:
             tracker.log(self.store.note)
         self.settings = {"folder": "", "hotkeys": True, "setup": False, "updates": True,
-                         "xQuits": False, "minHides": False, "xTold": False}
+                         "xQuits": False, "minHides": False, "xTold": False, "models": ""}
         try:
             saved = json.loads((data / "settings.json").read_text(encoding="utf-8"))
             self.settings.update({k: v for k, v in saved.items() if k in self.settings and isinstance(v, type(self.settings[k]))})
         except (OSError, ValueError, AttributeError):
             pass
         tracker.OPTS["hotkeys"] = self.settings["hotkeys"]
-        self.tracker = tracker.Tracker(data)
+        self.hub = live.Hub()
+        self.tracker = tracker.Tracker(data, self.hub)
         self.updater = updater.Updater(VERSION, data, tracker.log, lambda: self.settings["updates"] and self.settings["setup"])
         self.busy = threading.Lock()
         self.icon, self.server = None, None
@@ -71,6 +74,11 @@ class App:
             for k in ("xQuits", "minHides"):
                 if k in d:
                     self.settings[k] = bool(d[k])
+            if "models" in d:
+                p = str(d["models"]).strip()
+                if p and not next(Path(p).glob("*.ship"), None):
+                    raise ValueError("There are no 3D ship models in that folder.")
+                self.settings["models"] = p
             if "startup" in d:
                 set_startup(bool(d["startup"]))
             if d.get("setup") is True and not self.settings["setup"]:
@@ -103,8 +111,12 @@ class App:
         except OSError:
             stamp = 0
         return {"version": VERSION, "rev": self.store.rev, "companion": str(stamp), "note": self.store.note, "update": self.updater.status(), "settings": self.settings,
-                "startup": get_startup(), "data": str(self.data), "tracker": dict(self.tracker.status), "online": st.online, "location": st.loc,
+                "startup": get_startup(), "data": str(self.data), "tracker": dict(self.tracker.status), "online": st.online, "location": st.loc, "aboard": st.aboard if st.own else None,
+                "models": {"folder": str(self.models()), "count": len(ships.models(self.models()))},
                 "passphrase": telemetry.key_file(self.data).exists(), "lines": tracker.LINES[-40:]}
+
+    def models(self):
+        return ships.folder(self.settings["models"], self.data)
 
     def report(self):
         """Text for a bug report. Leaves out the player's name, Windows name and the ledger itself."""
@@ -115,8 +127,8 @@ class App:
         return text
 
     # windows ----------------------------------------------------------------
-    def browse(self):
-        return pick_folder() if WIN else ""
+    def browse(self, title=""):
+        return pick_folder(title or "Choose your Star Citizen LIVE folder") if WIN else ""
 
     def open_folder(self, what):
         p = {"data": self.data, "scans": self.data / "scans", "backups": self.data / "backups"}.get(what)
@@ -127,13 +139,21 @@ class App:
         return True
 
     def show(self, *_):
-        if focus_window(self.data / "window"):    # already open: bring it up instead of opening another
+        self.open_window("window", self.server.url, "1280,900")
+
+    def show_dash(self, *_):
+        """The live dashboard. It has its own browser profile, so the main window's X and _ buttons don't involve it
+        and the browser remembers which monitor it was on."""
+        self.open_window("dash-window", self.server.url.replace("/?", "/dash?"), "620,1100")
+
+    def open_window(self, profile, url, size):
+        if focus_window(self.data / profile):     # already open: bring it up instead of opening another
             return
-        url, browser = self.server.url, find_browser()
+        browser = find_browser()
         if browser:
             try:
-                subprocess.Popen([browser, f"--app={url}", f"--user-data-dir={self.data / 'window'}", "--no-first-run",
-                                  "--no-default-browser-check", "--disable-sync", "--window-size=1280,900"])
+                subprocess.Popen([browser, f"--app={url}", f"--user-data-dir={self.data / profile}", "--no-first-run",
+                                  "--no-default-browser-check", "--disable-sync", f"--window-size={size}"])
                 return
             except OSError as e:
                 tracker.log(f"Could not open the app window: {e}")
@@ -177,6 +197,7 @@ class App:
         self.done.set()
         tracker.log("Closed.")
         close_windows(self.data / "window")
+        close_windows(self.data / "dash-window")
         self.updater.halt()
         self.tracker.halt()
         if self.icon:
@@ -301,7 +322,7 @@ def set_startup(on):
                 pass
 
 
-def pick_folder():
+def pick_folder(title):
     """The standard Windows 'choose a folder' box."""
     from ctypes import wintypes as wt
     ole32, shell32, user32 = ctypes.windll.ole32, ctypes.windll.shell32, ctypes.windll.user32
@@ -318,7 +339,7 @@ def pick_folder():
     try:
         name, path = ctypes.create_unicode_buffer(260), ctypes.create_unicode_buffer(1024)
         info = INFO(hwndOwner=user32.GetForegroundWindow(), pszDisplayName=ctypes.cast(name, wt.LPWSTR),
-                    lpszTitle="Choose your Star Citizen LIVE folder", ulFlags=0x0001 | 0x0040 | 0x0200)
+                    lpszTitle=title, ulFlags=0x0001 | 0x0040 | 0x0200)
         pidl = shell32.SHBrowseForFolderW(ctypes.byref(info))
         if not pidl:
             return ""
@@ -362,6 +383,7 @@ def tray(app):
     from PIL import Image
     img = Image.open(Path(__file__).resolve().parent / "web" / "icon.png")
     menu = pystray.Menu(pystray.MenuItem("Open Hangar Ledger", app.show, default=True),
+                        pystray.MenuItem("Open live dashboard", app.show_dash),
                         pystray.MenuItem(lambda _i: {"watching": "Tracking your game", "reading": "Reading your game logs", "off": "Not set up yet",
                                                      "missing": "Waiting for Star Citizen"}.get(app.tracker.status["log"], "Starting"), None, enabled=False),
                         pystray.Menu.SEPARATOR, pystray.MenuItem("Quit", app.quit))
@@ -405,6 +427,7 @@ def main():
     run_file.write_text(json.dumps({"port": app.server.port, "key": app.server.key, "pid": os.getpid()}), encoding="utf-8")
     try:
         close_windows(data / "window")
+        close_windows(data / "dash-window")
         app.begin()
         app.updater.begin()
         if not quiet:

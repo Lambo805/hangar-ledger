@@ -1,0 +1,28 @@
+# Working on Hangar Ledger
+
+Since 0.2.0 this includes the live dashboard and 3D ship view from Sidecar.
+
+- `src/main.py` app, windows, tray icon. `src/server.py` local web server. `src/tracker.py` follows Game.log.
+- `src/telemetry.py` the only connection to the game. It feeds the tracker and `src/live.py`, which feeds the dashboard (`/api/live`).
+- `src/web/dash.*` the dashboard. `src/web/ship3d.js` the 3D view, also used by "View in 3D" on ship cards.
+- `src/simulator.py` the demo flight. `tools/fake_game.py` a stand-in for the game's telemetry server.
+- `src/ships.py` finds a ship's 3D model. The models live in `D:\mobiDex\ship_models` (or the folder chosen in Settings).
+
+## Ship models
+
+    python tools\build_ship_models.py            (new ships only; add --force after a game patch; close mobiDex first)
+
+They are Cloud Imperium Games' artwork: never commit, upload or bundle them. `.gitignore` covers `.ship` and `.glb`.
+
+## Build and test on Windows
+
+    python build_win.py "%LOCALAPPDATA%\Programs\Hangar Ledger"      copies the Python runtime from an installed copy
+    "build\Hangar Ledger\runtime\python.exe" -B test_live.py "build\Hangar Ledger" <empty folder>
+
+`build\Hangar Ledger\Hangar Ledger.exe` runs as it is. The other `test_*` files say how to run them at the top.
+The installer needs NSIS: `makensis -DVERSION=0.2.0 installer.nsi`.
+
+## Before publishing
+
+`src/telemetry_proto` is generated from Cloud Imperium's files, under the Star Citizen Developer Terms (free, non-commercial).
+Keep `src/licenses` with every copy.

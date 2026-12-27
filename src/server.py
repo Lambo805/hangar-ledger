@@ -1,11 +1,14 @@
 """Serves the ledger page to this PC only (127.0.0.1), and lets it save data and change settings.
 
 Every request needs the key made at start-up, so other programs' web pages can't read or change the ledger."""
-import json, mimetypes, os, re, secrets, subprocess, threading, time
+import itertools, json, mimetypes, os, re, secrets, subprocess, threading, time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from urllib.parse import parse_qs, urlsplit
+from urllib.parse import parse_qs, quote, urlsplit
 
+import live
+import ships
+import telemetry
 import tracker
 
 WEB = Path(__file__).resolve().parent / "web"
@@ -77,8 +80,8 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         u, s, app = urlsplit(self.path), self.server, self.server.app
         q = parse_qs(u.query)
-        if u.path == "/" and self.headers.get("Host") == f"127.0.0.1:{s.port}" and secrets.compare_digest(q.get("k", [""])[0], s.key):
-            return self.send(302, extra=[("Set-Cookie", f"hl={s.key}; Path=/; HttpOnly; SameSite=Strict"), ("Location", "/")])
+        if u.path in ("/", "/dash") and self.headers.get("Host") == f"127.0.0.1:{s.port}" and secrets.compare_digest(q.get("k", [""])[0], s.key):
+            return self.send(302, extra=[("Set-Cookie", f"hl={s.key}; Path=/; HttpOnly; SameSite=Strict"), ("Location", u.path)])
         if not self.allowed():
             return self.send(403, "Open Hangar Ledger from its icon.".encode(), "text/plain; charset=utf-8")
         if u.path == "/api/docs":
@@ -86,6 +89,14 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send(200, {"rev": app.store.rev, "docs": app.store.docs})
         if u.path == "/api/status":
             return self.send(200, app.status())
+        if u.path == "/api/live" and self.command == "GET":
+            return self.live(q)
+        if u.path == "/api/ship-model":
+            hit = ships.find(app.models(), q.get("cls", [""])[0], q.get("name", [""])[0])
+            if not hit:
+                return self.send(404, {"error": "no 3D model for this ship"})
+            return self.send(200, hit[0].read_bytes(), "application/octet-stream",
+                             [("Content-Encoding", "gzip"), ("X-Ship-Name", quote(hit[1])), ("X-Ship-Exact", "1" if hit[2] else "0")])
         if u.path == "/api/companion":
             try:
                 return self.send(200, (app.data / "companion.json").read_bytes())
@@ -103,8 +114,38 @@ class Handler(BaseHTTPRequestHandler):
 
     do_HEAD = do_GET
 
+    def live(self, q):
+        """An endless stream of telemetry frames for the dashboard, or of the built-in demo with ?sim=1."""
+        app, sim = self.server.app, q.get("sim", [""])[0] == "1"
+        self.close_connection = True
+        self.send_response(200)
+        self.send_header("Content-Type", "text/event-stream")
+        self.send_header("Cache-Control", "no-store")
+        self.send_header("Connection", "close")
+        self.end_headers()
+        if not telemetry.available():
+            source = iter(lambda: time.sleep(1), 0)              # only the status
+        elif sim:
+            try:
+                start = min(300.0, max(0.0, float(q.get("start", ["0"])[0])))
+            except ValueError:
+                start = 0.0
+            source = live.simulated(start)
+        else:
+            source = app.hub.follow()
+        first = [None]                                           # say how things stand at once, then wait for frames
+        try:
+            for frame in itertools.chain(first, source):
+                if app.done.is_set():
+                    return
+                status, detail = ("SIMULATOR", "Built-in demo flight") if sim else live.LINK.get(app.tracker.status["telemetry"], live.LINK["waiting"])
+                body = {"link": {"status": status, "detail": detail}, "frame": frame}
+                self.wfile.write(b"data: " + json.dumps(body, separators=(",", ":")).encode() + b"\n\n")
+        except OSError:
+            pass                                                 # the dashboard was closed
+
     def static(self, path):
-        rel = "index.html" if path == "/" else path.lstrip("/")
+        rel = {"/": "index.html", "/dash": "dash.html"}.get(path) or path.lstrip("/")
         root = LICENSES if rel.startswith("licenses/") else WEB
         p = (root / rel.removeprefix("licenses/")).resolve()
         if not p.is_file() or root.resolve() not in p.parents:
@@ -138,11 +179,16 @@ class Handler(BaseHTTPRequestHandler):
             if act == "/api/telemetry":
                 return self.send(200, app.passphrase(str(d.get("passphrase") or "")))
             if act == "/api/browse":
-                return self.send(200, {"path": app.browse()})
+                return self.send(200, {"path": app.browse(str(d.get("title") or "")[:100])})
             if act == "/api/open":
                 return self.send(200, {"ok": app.open_folder(str(d.get("what")))})
+            if act == "/api/ship-models":
+                names = [str(n) for n in d.get("names") or []][:2000]
+                found = {n: ships.by_name(app.models(), n) for n in names}
+                known = ships.models(app.models())
+                return self.send(200, {n: {"cls": f[0], "name": known[f[0]][1]} if f and f[0] in known else None for n, f in found.items()})
             if act == "/api/show":
-                app.show()
+                app.show_dash() if d.get("what") == "dash" else app.show()
                 return self.send(200, {"ok": True})
             if act == "/api/update":
                 if d.get("install"):

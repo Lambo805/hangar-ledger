@@ -122,6 +122,20 @@ h2 { margin: 0 0 .6rem; font-size: .8rem; letter-spacing: .18em; text-transform:
 .vital-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: .5rem 1rem; margin-top: .8rem; }
 .vital-grid .value { font-size: 1.3rem; }
 
+/* components, for the pilot */
+.comp-list { display: grid; grid-template-columns: 1fr 1fr; gap: .4rem 1.4rem; }
+.comp-list.guns { grid-template-columns: 1fr; }
+.comp { display: flex; align-items: center; gap: .55rem; font-size: .95rem; border-bottom: 1px solid var(--line); padding-bottom: .3rem; }
+.comp .name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.comp i { width: .7rem; height: .7rem; border-radius: 50%; background: #33475a; flex: none; }
+.comp b { font-weight: 600; color: var(--muted); }
+.comp.good i { background: var(--ok); } .comp.good b { color: var(--ok); }
+.comp.warn i { background: var(--warn); } .comp.warn b { color: var(--warn); }
+.comp.bad i { background: var(--bad); box-shadow: 0 0 .6rem var(--bad); } .comp.bad b { color: var(--bad); }
+#gun-head { margin-top: .9rem; }
+#gun-list:empty { display: none; }
+body:not(.piloting) #components, body.piloting #vitals, body.piloting #power-chips { display: none; }
+
 /* footer */
 #ftr { margin-top: auto; }
 .perf { gap: 1rem; }

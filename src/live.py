@@ -2,7 +2,7 @@
 
 There is one connection to the game, made by telemetry.py. It hands every message to the Hub; each open
 dashboard follows the Hub at 10 frames a second. Nothing is converted while no dashboard is open."""
-import threading, time
+import functools, threading, time
 from collections import deque
 
 RATE = 0.1
@@ -13,10 +13,19 @@ LINK = {"connected": ("LIVE", "Live telemetry from the game"),
         "missing": ("UNAVAILABLE", "This copy of the app can't read telemetry")}
 
 
+@functools.lru_cache(2000)
+def gun(code):
+    from telemetry import gun_name
+    return gun_name(code)
+
+
 def to_dict(message):
-    """Enum values become their names, int64 become strings."""
+    """Enum values become their names, int64 become strings, and weapons get a readable label."""
     from google.protobuf.json_format import MessageToDict
-    return MessageToDict(message, preserving_proto_field_name=True, always_print_fields_with_no_presence=True)
+    d = MessageToDict(message, preserving_proto_field_name=True, always_print_fields_with_no_presence=True)
+    for w in (d.get("weapons") or {}).get("weapons") or []:
+        w["label"] = gun(w["name"])
+    return d
 
 
 class Hub:

@@ -115,6 +115,35 @@ function drawAnnunciators(a) {
   }).join("");
 }
 
+// ---------------------------------------------------------------- components, for the pilot
+// name, warning light, power switch. The game sends no health, temperature or wear for single components.
+const COMPONENTS = [["Power plant", "pwr", "powerplants"], ["Shield generators", "shld", "shield_generators"], ["Coolers", "cool", "coolers"],
+  ["Thrusters", "thr", "engines"], ["Quantum drive", "qdrv", null], ["Radar", "radr", "sensors"], ["Weapon systems", "wpn", "weapons"],
+  ["Life support", null, "life_support"], ["Gravity", null, "gravity_generators"]];
+const compRow = (name, text, cls) => `<div class="comp ${cls}"><i></i><span class="name">${esc(name)}</span><b>${esc(text)}</b></div>`;
+function drawComponents(veh, weapons) {
+  const lights = veh.annunciators, power = veh.power;
+  $("comp-list").innerHTML = COMPONENTS.map(([name, light, sw]) => {
+    const s = strip(light && lights && lights[light], "ANNUNCIATOR_STATE_"), on = sw && power ? power[sw] : undefined;
+    if (s.startsWith("MAJOR")) return compRow(name, "Warning", "bad");
+    if (s.startsWith("MINOR")) return compRow(name, "Caution", "warn");
+    if (on === false || s === "OFF") return compRow(name, "Off", "");
+    if (s === "NOMINAL") return compRow(name, "OK", "good");
+    return on ? compRow(name, "On", "good") : compRow(name, "—", "");
+  }).join("");
+  const guns = new Map();
+  for (const w of weapons || []) {
+    const g = guns.get(w.label) || { n: 0, on: 0, ready: 0 };
+    g.n++; g.on += w.is_powered ? 1 : 0; g.ready += w.ready_to_fire ? 1 : 0;
+    guns.set(w.label, g);
+  }
+  const rows = [...guns].map(([name, g]) => compRow(g.n > 1 ? `${g.n}× ${name}` : name,
+    !g.on ? "Off" : g.ready === g.n ? "Ready" : g.n > 1 ? `${g.ready} of ${g.n} ready` : "Not ready", !g.on ? "" : g.ready === g.n ? "good" : "warn"));
+  if (rows.length > 6) rows.splice(5, rows.length, compRow(`${rows.length - 5} more types`, "", ""));
+  $("gun-list").innerHTML = rows.join("");
+  $("gun-head").classList.toggle("hidden", !rows.length);
+}
+
 // ---------------------------------------------------------------- event log
 const EVENT_TEXT = {
   GAME_EVENT_TYPE_ACTOR_SPAWN: "Spawned", GAME_EVENT_TYPE_ACTOR_DEAD: "Died",
@@ -154,6 +183,9 @@ function render(f) {
   // header
   const loco = strip(st.locomotion, "ACTOR_LOCOMOTION_STATE_");
   document.body.classList.toggle("unseated", !veh);
+  const piloting = !!veh && loco === "SEATED" && st.crew_role === "ACTOR_CREW_ROLE_PILOT";
+  if (piloting !== document.body.classList.contains("piloting")) { document.body.classList.toggle("piloting", piloting); fit(); }
+  if (piloting) drawComponents(veh, f.weapons && f.weapons.weapons);
   $("ship-name").textContent = veh ? veh.name || veh.class_name || "Vehicle" : (loco === "EVA" ? "EVA" : loco === "ON_FOOT" ? "On foot" : "No vehicle");
   $("ship-maker").textContent = veh ? [veh.manufacturer, st.seat_name].filter(Boolean).join(" · ") : (st.player_name || "");
   const mm = veh && veh.master_mode;

@@ -44,6 +44,7 @@ try:
     ok("nothing without the key", [code(p, key=False) for p in ("/api/live", "/api/ship-model?cls=DRAK_Cutlass_Black", "/dash")] == [403] * 3)
     demo = frames("/api/live?sim=1&start=165", 8)
     ok("demo flight", demo[0]["link"]["status"] == "SIMULATOR" and demo[-1]["frame"]["vehicle"]["state"]["class_name"] == "DRAK_Cutlass_Black")
+    ok("weapons have readable names", demo[-1]["frame"]["weapons"]["weapons"][0]["label"] == "CF-337 Panther Repeater")
     ok("the demo never reaches the tracker", api("/api/status")["location"] is None)
     ok("no passphrase is explained", "passphrase" in frames("/api/live", 1)[0]["link"]["detail"])
     fake = subprocess.Popen([str(root / "runtime/python.exe"), "-B", str(here / "tools/fake_game.py"), "--port", port], stdout=subprocess.DEVNULL)

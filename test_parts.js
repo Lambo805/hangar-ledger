@@ -1,0 +1,25 @@
+/* What the Components panel calls broken. Usage: node test_parts.js */
+const { systemStates, gunStates, steady } = require("./src/web/parts.js");
+const L = "ANNUNCIATOR_STATE_", keys = ["pwr", "shld", "cool", "thr", "qdrv", "radr", "wpn"], sws = ["powerplants", "shield_generators", "coolers", "engines", "sensors", "weapons", "life_support", "gravity_generators"];
+const ship = (lights = {}, power = {}, more = {}) => ({ annunciators: Object.fromEntries(keys.map((k) => [k, L + (lights[k] || "NOMINAL")])), power: Object.fromEntries(sws.map((k) => [k, power[k] ?? true])), master_mode: { mode: more.nav ? "MASTER_MODE_NAV" : "MASTER_MODE_SCM" }, flight: { state: { is_landed: !!more.landed } } });
+const all = (v) => Object.fromEntries(systemStates(v).map((r) => [r.name, `${r.text}/${r.cls}`]));
+let bad = 0; const is = (n, got, want) => { const ok = JSON.stringify(got) === JSON.stringify(want); bad += !ok; console.log(ok ? "ok  " : "FAIL", n, ok ? "" : JSON.stringify(got)); };
+const off = (o) => Object.fromEntries(sws.map((k) => [k, o])), dark = Object.fromEntries(keys.map((k) => [k, "OFF"]));
+is("all well raises nothing", systemStates(ship()).filter((r) => r.cls !== "good").length, 0);
+is("power plant dark with its switch on", all(ship({ pwr: "OFF" }))["Power plant"], "Offline/bad");
+is("power plant dead in flight, switch off too", all(ship(dark, off(false)))["Power plant"], "Offline/bad");
+is("then only the power plant alarms", systemStates(ship(dark, off(false))).filter((r) => r.cls).length, 1);
+is("a ship parked and shut down is quiet", systemStates(ship(dark, off(false), { landed: 1 })).filter((r) => r.cls).length, 0);
+is("cooler dark with its switch on", all(ship({ cool: "OFF" })).Coolers, "Offline/bad");
+is("cooler switched off in flight", all(ship({ cool: "OFF" }, { coolers: false })).Coolers, "Off/warn");
+is("major light", all(ship({ thr: "MAJOR_FLASHING" })).Thrusters, "Warning/bad");
+is("minor light", all(ship({ radr: "MINOR_ON" })).Radar, "Caution/warn");
+const nav = all(ship({ wpn: "OFF", shld: "OFF" }, {}, { nav: 1 }));
+is("weapons and shields resting in NAV", [nav["Weapon systems"], nav["Shield generators"]], ["Off/", "Off/"]);
+is("quantum drive dark is not an alarm", all(ship({ qdrv: "OFF" }))["Quantum drive"], "Off/");
+const gun = (p, r) => ({ label: "Panther", is_powered: p, ready_to_fire: r });
+is("one gun of two lost power", gunStates([gun(true, true), gun(false, false)])[0].text, "1 of 2 offline");
+is("all guns off is normal", gunStates([gun(false, false), gun(false, false)])[0].cls, "");
+const seen = new Map(), r = [{ name: "Coolers", text: "Offline", cls: "bad" }];
+is("alarm waits 2 seconds", [steady(r, seen, 0)[0].cls, steady(r, seen, 1900)[0].cls, steady(r, seen, 2000)[0].cls], ["", "", "bad"]);
+console.log("failed:", bad); process.exit(bad ? 1 : 0);

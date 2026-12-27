@@ -132,6 +132,12 @@ h2 { margin: 0 0 .6rem; font-size: .8rem; letter-spacing: .18em; text-transform:
 .comp.good i { background: var(--ok); } .comp.good b { color: var(--ok); }
 .comp.warn i { background: var(--warn); } .comp.warn b { color: var(--warn); }
 .comp.bad i { background: var(--bad); box-shadow: 0 0 .6rem var(--bad); } .comp.bad b { color: var(--bad); }
+/* trouble has to be readable from across the desk */
+.comp.bad { background: var(--bad); color: #000; border-radius: .3rem; padding: .15rem .5rem; font-weight: 700; }
+.comp.bad i { background: #000; box-shadow: none; } .comp.bad b { color: #000; text-transform: uppercase; }
+#alarm { background: var(--bad); color: #000; border-radius: .6rem; padding: .5rem 1rem; }
+#alarm div { display: flex; justify-content: space-between; gap: 1rem; font-size: 1.7rem; line-height: 1.3; font-weight: 800; }
+#alarm b { text-transform: uppercase; }
 #gun-head { margin-top: .9rem; }
 #gun-list:empty { display: none; }
 body:not(.piloting) #components, body.piloting #vitals, body.piloting #power-chips { display: none; }

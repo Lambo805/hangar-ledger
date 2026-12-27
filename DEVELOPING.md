@@ -18,6 +18,7 @@ They are Cloud Imperium Games' artwork: never commit, upload or bundle them. `.g
 
     python build_win.py "%LOCALAPPDATA%\Programs\Hangar Ledger"      copies the Python runtime from an installed copy
     "build\Hangar Ledger\runtime\python.exe" -B test_live.py "build\Hangar Ledger" <empty folder>
+    node test_parts.js
 
 `build\Hangar Ledger\Hangar Ledger.exe` runs as it is. The other `test_*` files say how to run them at the top.
 The installer needs NSIS: `makensis -DVERSION=0.2.0 installer.nsi`.

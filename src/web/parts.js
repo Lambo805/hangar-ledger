@@ -5,22 +5,21 @@ const SYSTEMS = [["Power plant", "pwr", "powerplants"], ["Shield generators", "s
   ["Thrusters", "thr", "engines"], ["Quantum drive", "qdrv", null], ["Radar", "radr", "sensors"], ["Weapon systems", "wpn", "weapons"],
   ["Life support", null, "life_support"], ["Gravity", null, "gravity_generators"]];
 
+// Only the ship's own warning lights, or a power plant switched off in flight, count as trouble. A dark light doesn't:
+// a real ship with healthy coolers was called "offline" that way.
 function systemStates(veh) {
   const lights = veh.annunciators || {}, power = veh.power || {};
   const light = (k) => String((k && lights[k]) || "").replace("ANNUNCIATOR_STATE_", "");
-  const landed = !!((veh.flight || {}).state || {}).is_landed, nav = /NAV/.test((veh.master_mode || {}).mode || "");
-  const dead = power.powerplants === false || light("pwr") === "OFF";
+  const landed = !!((veh.flight || {}).state || {}).is_landed, dead = power.powerplants === false;
   return SYSTEMS.map(([name, key, sw]) => {
     const s = light(key), on = sw ? power[sw] : undefined, is = (text, cls) => ({ name, text, cls });
     if (s.startsWith("MAJOR")) return is("Warning", "bad");
     if (s.startsWith("MINOR")) return is("Caution", "warn");
-    if (key === "pwr" && dead) return on !== false || !landed ? is("Offline", "bad") : is("Off", "");
-    if (dead && (s === "OFF" || !s)) return is("No power", "");
-    // weapons and shields rest in NAV mode; the quantum drive has no switch, so its dark light proves nothing
-    const resting = nav && (key === "wpn" || key === "shld");
-    if (on && s === "OFF" && !resting) return is("Offline", "bad");
-    if (on === false || s === "OFF") return is("Off", on === false && !landed && !resting && key !== "wpn" && sw !== "gravity_generators" ? "warn" : "");
-    return s === "NOMINAL" ? is("OK", "good") : on ? is("On", "good") : is("—", "");
+    if (key === "pwr" && dead) return landed ? is("Off", "") : is("Offline", "bad");
+    if (dead) return is("No power", "");
+    if (s === "NOMINAL") return is("OK", "good");
+    if (on === false) return is("Off", "");
+    return on ? is("On", "good") : is(s === "OFF" ? "Off" : "—", "");
   });
 }
 
@@ -34,12 +33,12 @@ function gunStates(weapons) {
   return [...guns].map(([label, g]) => {
     const name = g.n > 1 ? `${g.n}× ${label}` : label;
     if (!g.on) return { name, text: "Off", cls: "" };
-    if (g.on < g.n) return { name, text: `${g.n - g.on} of ${g.n} offline`, cls: "bad" };
+    if (g.on < g.n) return { name, text: `${g.n - g.on} of ${g.n} without power`, cls: "warn" };
     return g.ready === g.n ? { name, text: "Ready", cls: "good" } : { name, text: g.n > 1 ? `${g.ready} of ${g.n} ready` : "Not ready", cls: "warn" };
   });
 }
 
-// A dark light or a switch must stay that way for 2 seconds before it counts, so starting the ship isn't an alarm.
+// A switch must stay that way for 2 seconds before it counts, so starting the ship isn't an alarm.
 function steady(rows, seen, now) {
   return rows.map((r) => {
     if (!r.cls || r.cls === "good" || r.text === "Warning" || r.text === "Caution") { seen.delete(r.name); return r; }

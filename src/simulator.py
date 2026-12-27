@@ -296,8 +296,8 @@ class Simulator:
                 an.shld = AN.ANNUNCIATOR_STATE_MINOR_ON
             if math.sin(p / 4) > 0.7:
                 an.hit = AN.ANNUNCIATOR_STATE_MINOR_FLASHING
-            if 32 < p < 42:  # a cooler fails: its switch is on, its light is out
-                an.cool = AN.ANNUNCIATOR_STATE_OFF
+            if 32 < p < 42:  # a cooler in trouble
+                an.cool = AN.ANNUNCIATOR_STATE_MAJOR_ON
             elif self.hull < 0.8:
                 an.cool = AN.ANNUNCIATOR_STATE_MINOR_ON
         if phase == "descent" and r > 0.7 and radar < 300:

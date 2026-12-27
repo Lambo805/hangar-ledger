@@ -1,4 +1,4 @@
-/* Live dashboard (from Sidecar): portrait layout. Sizes key off the viewport width so a 1080x1920 or 1440x2560 screen scales the same. */
+/* Live dashboard (from Sidecar), shown in the app's Live tab: portrait layout, and body.wide for windows wider than tall. Sizes key off the viewport width so a 1080x1920 or 1440x2560 screen scales the same. */
 :root {
   --bg: #05080d;
   --panel: #0b121b;
@@ -82,7 +82,7 @@ h2 { margin: 0 0 .6rem; font-size: .8rem; letter-spacing: .18em; text-transform:
 .bars { display: flex; flex-direction: column; gap: .35rem; }
 .bar-row { display: grid; grid-template-columns: 6.5rem 1fr 3rem; align-items: center; gap: .6rem; }
 .bar { height: .55rem; background: #122030; border-radius: .3rem; overflow: hidden; }
-.bar i { display: block; height: 100%; width: 0; background: var(--accent); border-radius: .3rem; transition: width .2s linear; }
+.bar i { display: block; height: 100%; width: 0; background: var(--accent); border-radius: .3rem; }  /* no transition: ten updates a second would keep restarting it */
 .bar i.warn { background: var(--warn); } .bar i.bad { background: var(--bad); } .bar i.good { background: var(--ok); }
 .pct { text-align: right; font-size: .8rem; color: var(--muted); }
 
@@ -141,6 +141,20 @@ h2 { margin: 0 0 .6rem; font-size: .8rem; letter-spacing: .18em; text-transform:
 #gun-head { margin-top: .9rem; }
 #gun-list:empty { display: none; }
 body:not(.piloting) #components, body.piloting #vitals, body.piloting #power-chips { display: none; }
+
+/* a window wider than it is tall: the ship on the right, everything else on the left */
+body.wide #dash { display: grid; max-width: none; gap: .7rem; padding: .7rem; grid-template-columns: 1fr 1fr;
+  grid-template-rows: auto auto auto auto 1fr auto;
+  grid-template-areas: "alarm alarm" "hdr sys" "flight sys" "qt sys" "own sys" "ftr ftr"; }
+body.wide #alarm { grid-area: alarm; } body.wide #hdr { grid-area: hdr; } body.wide #flight { grid-area: flight; }
+body.wide:not(.unseated) #systems { grid-area: sys; display: flex; flex-direction: column; min-height: 0; } body.wide #quantum { grid-area: qt; }
+body.wide #components, body.wide #vitals { grid-area: own; } body.wide #ftr { grid-area: ftr; }
+body.wide .panel { border-radius: .7rem; }
+body.wide .ship-view { flex: 1; height: auto; min-height: 13rem; }
+body.wide .log { max-height: 1.6rem; }
+body.wide.unseated #dash { grid-template-columns: minmax(0, 60rem); justify-content: center; grid-template-rows: auto auto 1fr auto;
+  grid-template-areas: "alarm" "hdr" "own" "ftr"; }
+body.demo #link-text { color: var(--warn); font-weight: 700; }
 
 /* footer */
 #ftr { margin-top: auto; }

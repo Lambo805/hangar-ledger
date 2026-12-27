@@ -3,10 +3,12 @@
 // Add ?ship=CLASS_NAME to the dashboard's address to preview another ship.
 "use strict";
 
-function createShip3D({ box, canvas, tagBox, note }) {
+// front: true looks at the ship from the front and fills the picture with it, for the fleet page.
+function createShip3D({ box, canvas, tagBox, note, front = false }) {
   const FPS = 30;                       // kept low on purpose: the game needs the graphics card more
   const forced = new URLSearchParams(location.search).get("ship");
   const FACE_NAMES = { 1: ["Shield"], 2: ["Front", "Back"], 4: ["Front", "Back", "Left", "Right"] }; // the game's order
+  const FRONT = [2.35, 0.3];            // turn and tilt of the fleet pictures
   const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
 
   const SHIP_VS = `#version 300 es
@@ -14,10 +16,10 @@ function createShip3D({ box, canvas, tagBox, note }) {
     uniform mat4 uVP; uniform float uScale, uGear; out vec3 vP, vN, vC; flat out int vKind;
     void main(){ vP = mix(aDown, aUp, uGear) * uScale; vN = aN; vC = aC.rgb; vKind = int(aC.a * 255.0 + 0.5); gl_Position = uVP * vec4(vP, 1.0); }`;
   const SHIP_FS = `#version 300 es
-    precision highp float; in vec3 vP, vN, vC; flat in int vKind; uniform vec3 uEye; uniform vec3 uRim; uniform float uFade, uHurt, uPower; out vec4 o;
+    precision highp float; in vec3 vP, vN, vC; flat in int vKind; uniform vec3 uEye, uLight; uniform vec3 uRim; uniform float uFade, uHurt, uPower; out vec4 o;
     void main(){
       vec3 V = normalize(uEye - vP), N = normalize(vN); if (dot(N, V) < 0.0) N = -N;
-      vec3 L = normalize(vec3(-0.45, -0.35, 0.85)), H = normalize(L + V);
+      vec3 L = normalize(uLight), H = normalize(L + V);
       vec3 base = pow(vC, vec3(2.2)); base = base * 0.85 + 0.018;          // lifted a little: many hulls are near black
       float sky = 0.5 + 0.5 * N.z;
       vec3 c = base * (mix(vec3(0.10, 0.13, 0.17), vec3(0.34, 0.38, 0.44), sky) + 0.95 * max(dot(N, L), 0.0));
@@ -139,7 +141,13 @@ function createShip3D({ box, canvas, tagBox, note }) {
       if (s > g) g = s;
     }
     const grow = Math.pow(g, 1 / 2.4) * 1.05;
-    return { vao, vb, ib, head, n: head.tris * 3, rad: rad.map((r) => r * grow) };
+    let pts = null;
+    if (front) {                                                // points on the flying ship, for framing it closely
+      pts = [];
+      const step = 12 * Math.max(1, Math.floor(head.verts / 3000));
+      for (let i = 0; i < p.length; i += step) pts.push([p[i + 4], p[i + 5], p[i + 6]].map((v) => v / 32767 * head.scale));
+    }
+    return { vao, vb, ib, head, pts, n: head.tris * 3, rad: rad.map((r) => r * grow) };
   }
 
   function drop(m) { if (m && gl) { gl.deleteVertexArray(m.vao); gl.deleteBuffer(m.vb); gl.deleteBuffer(m.ib); } }
@@ -166,7 +174,7 @@ function createShip3D({ box, canvas, tagBox, note }) {
     note.textContent = text;
     box.classList.toggle("flat", !mesh);
     swapAt = performance.now();
-    if (mesh) kick();
+    if (mesh && veh) kick();
   }
 
   // ---------------------------------------------------------------- telemetry in
@@ -220,11 +228,11 @@ function createShip3D({ box, canvas, tagBox, note }) {
     const dot = (a, p) => a[0] * p[0] + a[1] * p[1] + a[2] * p[2] + a[3];
     // zoom and shift so the shield exactly fills the window from this angle
     let x0 = 9, x1 = -9, y0 = 9, y1 = -9;
-    for (const q of RIM) {
-      const p = [q[0] * r[0], q[1] * r[1], q[2] * r[2]], w = -dot(B, p), x = dot(R, p) / w, y = dot(U, p) / w;
+    for (const p of mesh.pts || RIM.map((q) => [q[0] * r[0], q[1] * r[1], q[2] * r[2]])) {
+      const w = -dot(B, p), x = dot(R, p) / w, y = dot(U, p) / w;
       x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y);
     }
-    const b = Math.min(1.8 * aspect / (x1 - x0), 1.84 / (y1 - y0)), a = b / aspect;
+    const room = front ? 1.72 : 1.84, b = Math.min(1.8 * aspect / (x1 - x0), room / (y1 - y0)), a = b / aspect;
     const tx = -a * (x0 + x1) / 2, ty = -b * (y0 + y1) / 2;
     for (let i = 0; i < 4; i++) {
       m[i * 4] = a * R[i] - tx * B[i]; m[i * 4 + 1] = b * U[i] - ty * B[i];
@@ -245,6 +253,18 @@ function createShip3D({ box, canvas, tagBox, note }) {
 
   function kick() { if (!raf && mesh && gl) raf = requestAnimationFrame(frame); }
 
+  // one still picture of a ship, as a Blob, or null when it has no model
+  async function picture(cls, name, W, H) {
+    if (!gl) return null;
+    await load(cls, name);
+    if (!mesh) return null;
+    canvas.width = W; canvas.height = H;
+    pal = pal || { accent: css("--accent"), warn: css("--warn"), bad: css("--bad") };
+    veh = {}; gear = 1; yaw = FRONT[0]; pitch = FRONT[1];
+    paint(W, H, 1, 0);
+    return new Promise((done) => canvas.toBlob(done, "image/webp", 0.9));
+  }
+
   function frame(now) {
     raf = 0;
     if (!mesh || !gl || gl.isContextLost()) return;
@@ -261,13 +281,18 @@ function createShip3D({ box, canvas, tagBox, note }) {
     for (let i = 0; i < 4; i++) { level[i] += (target[i] - level[i]) * Math.min(1, dt * 8); hit[i] *= Math.exp(-dt * 3.5); }
     if (!drag && now - dragEnd > 6000) { dragYaw *= Math.exp(-dt * 1.5); dragPitch *= Math.exp(-dt * 1.5); }
     const t = (now - t0) / 1000;
-    yaw = -0.7 + 0.35 * Math.sin(t * 0.28) + dragYaw;             // three-quarter view from behind, swaying gently
-    pitch = clamp(0.55 + 0.06 * Math.sin(t * 0.19) + dragPitch, -1.5, 1.5);
+    yaw = (front ? FRONT[0] : -0.7) + 0.35 * Math.sin(t * 0.28) + dragYaw;             // three-quarter view, swaying gently
+    pitch = clamp((front ? FRONT[1] : 0.55) + 0.06 * Math.sin(t * 0.19) + dragPitch, -1.5, 1.5);
 
     const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
     const cw = canvas.clientWidth, ch = canvas.clientHeight, W = Math.round(cw * dpr), H = Math.round(ch * dpr);
     if (canvas.width !== W || canvas.height !== H) { canvas.width = W; canvas.height = H; }
-    const cam = camera(W / H), fade = clamp((now - swapAt) / 500);
+    const cam = paint(W, H, clamp((now - swapAt) / 500), t);
+    if (faces) placeTags(cam.m, cw, ch);
+  }
+
+  function paint(W, H, fade, t) {
+    const cam = camera(W / H);
     const health = veh.health === undefined ? 1 : clamp(Number(veh.health));
     gl.viewport(0, 0, W, H);
     gl.clearColor(0, 0, 0, 0);
@@ -280,6 +305,7 @@ function createShip3D({ box, canvas, tagBox, note }) {
     gl.uniform1f(ship.u.uScale, mesh.head.scale);
     gl.uniform1f(ship.u.uGear, gear * gear * (3 - 2 * gear));
     gl.uniform3fv(ship.u.uEye, cam.eye);
+    gl.uniform3fv(ship.u.uLight, front ? [0.55, 0.6, 0.8] : [-0.45, -0.35, 0.85]);
     gl.uniform3fv(ship.u.uRim, health > 0.6 ? pal.accent : health > 0.3 ? pal.warn : pal.bad);
     gl.uniform1f(ship.u.uFade, fade);
     gl.uniform1f(ship.u.uHurt, 1 - health);
@@ -303,9 +329,9 @@ function createShip3D({ box, canvas, tagBox, note }) {
       gl.uniform1f(shield.u.uFade, fade);
       gl.bindVertexArray(shield.vao);
       gl.drawArrays(gl.TRIANGLES, 0, shield.n);
-      placeTags(cam.m, cw, ch);
     }
     gl.bindVertexArray(null);
+    return cam;
   }
 
   // drag to look around; it drifts back after a few seconds
@@ -320,5 +346,5 @@ function createShip3D({ box, canvas, tagBox, note }) {
   canvas.addEventListener("webglcontextrestored", () => { init(); });
 
   init();
-  return { update };
+  return { update, picture };
 }

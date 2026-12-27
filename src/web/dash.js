@@ -158,8 +158,9 @@ function setLink(link) {
   if (!link) return;
   const dot = $("link-dot");
   dot.className = "dot " + ({ LIVE: "live", SIMULATOR: "sim", CONNECTING: "wait", AUTH_ERROR: "err", UNAVAILABLE: "err" }[link.status] || "");
-  const label = { LIVE: "Live", SIMULATOR: "Demo flight", CONNECTING: "Connecting", AUTH_ERROR: "Passphrase problem", UNAVAILABLE: "Game not reachable", DISCONNECTED: "Disconnected" }[link.status] || link.status;
+  const label = { LIVE: "Live", SIMULATOR: "Demo flight, not your ship", CONNECTING: "Connecting", AUTH_ERROR: "Passphrase problem", UNAVAILABLE: "Game not reachable", DISCONNECTED: "Disconnected" }[link.status] || link.status;
   $("link-text").textContent = link.status === "LIVE" || link.status === "SIMULATOR" ? label : `${label}: ${link.detail}`;
+  document.body.classList.toggle("demo", link.status === "SIMULATOR");
   $("link-text").title = link.detail || "";
 }
 
@@ -346,7 +347,9 @@ function render(f) {
 function fit() {
   const dash = $("dash");
   const root = document.documentElement;
-  const base = Math.min(window.innerWidth, window.innerHeight * 0.5625) * 0.026;
+  const w = window.innerWidth, h = window.innerHeight, wide = w > h * 1.05;
+  document.body.classList.toggle("wide", wide);
+  const base = wide ? Math.min(w * 0.0125, h * 0.021) : Math.min(w, h * 0.5625) * 0.026;
   let fs = base;
   root.style.fontSize = `${fs}px`;
   while (dash.scrollHeight > dash.clientHeight + 1 && fs > base * 0.6) {
@@ -367,7 +370,6 @@ setInterval(() => {
 // ---------------------------------------------------------------- live feed
 const query = new URLSearchParams(location.search);
 let mode = query.get("sim") === "1" ? "sim" : "live";
-if (!query.has("sim")) try { mode = localStorage.getItem("dashMode") === "sim" ? "sim" : "live"; } catch (e) { /* no storage */ }
 let feed = null;
 function connect() {
   if (feed) feed.close();
@@ -396,7 +398,6 @@ $("btn-setup").addEventListener("click", () => { $("setup-form").mode.value = mo
 dlg.addEventListener("close", () => {
   if (dlg.returnValue !== "save") return;
   mode = $("setup-form").mode.value === "sim" ? "sim" : "live";
-  try { localStorage.setItem("dashMode", mode); } catch (e) { /* no storage */ }
   logLines.length = 0; $("log").innerHTML = "";
   connect();
 });

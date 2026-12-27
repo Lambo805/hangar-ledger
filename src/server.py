@@ -17,7 +17,7 @@ TYPES = {".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=u
          ".woff2": "font/woff2", ".svg": "image/svg+xml", ".png": "image/png", ".ico": "image/x-icon", ".txt": "text/plain; charset=utf-8",
          ".json": "application/json"}
 CSP = ("default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; "
-       "connect-src 'self'; form-action 'none'; base-uri 'none'; frame-ancestors 'none'")
+       "connect-src 'self'; frame-src 'self'; form-action 'none'; base-uri 'none'; frame-ancestors 'self'")
 MAX_BODY = 200_000_000
 
 
@@ -186,9 +186,9 @@ class Handler(BaseHTTPRequestHandler):
                 names = [str(n) for n in d.get("names") or []][:2000]
                 found = {n: ships.by_name(app.models(), n) for n in names}
                 known = ships.models(app.models())
-                return self.send(200, {n: {"cls": f[0], "name": known[f[0]][1]} if f and f[0] in known else None for n, f in found.items()})
+                return self.send(200, {n: {"cls": f[0], "name": known[f[0]][1], "made": int(known[f[0]][0].stat().st_mtime)} if f and f[0] in known else None for n, f in found.items()})
             if act == "/api/show":
-                app.show_dash() if d.get("what") == "dash" else app.show()
+                app.show()
                 return self.send(200, {"ok": True})
             if act == "/api/update":
                 if d.get("install"):

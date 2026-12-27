@@ -24,7 +24,7 @@ When there is a new version, the app shows an **Update now** button.
 
 The installer on the releases page is still 0.1.11. Version 0.2.0 is in this repository and hasn't been tried in a live game session yet. It adds:
 
-- A live dashboard in its own window, made for a portrait monitor: flight, shields, quantum travel and vitals from the game's telemetry.
+- A Live tab that fits wide and portrait monitors: flight, shields, quantum travel, components and vitals from the game's telemetry.
 - A 3D view of your ships, if you have models for them.
 
 **Ship models are not included.** They are Cloud Imperium Games' artwork and may not be shared. You would have to make your own, on your own PC, from your own game files, and choose that folder in Settings. Without them everything else works. [DEVELOPING.md](DEVELOPING.md) has the details, and how to build the app.

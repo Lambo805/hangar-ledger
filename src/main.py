@@ -41,7 +41,7 @@ class App:
         except (OSError, ValueError, AttributeError):
             pass
         tracker.OPTS["hotkeys"] = self.settings["hotkeys"]
-        self.hub = live.Hub()
+        self.hub = live.Hub(live.Lights(self.data / "ship-lights.log"))
         self.tracker = tracker.Tracker(data, self.hub)
         self.updater = updater.Updater(VERSION, data, tracker.log, lambda: self.settings["updates"] and self.settings["setup"])
         self.busy = threading.Lock()
@@ -141,11 +141,6 @@ class App:
     def show(self, *_):
         self.open_window("window", self.server.url, "1280,900")
 
-    def show_dash(self, *_):
-        """The live dashboard. It has its own browser profile, so the main window's X and _ buttons don't involve it
-        and the browser remembers which monitor it was on."""
-        self.open_window("dash-window", self.server.url.replace("/?", "/dash?"), "620,1100")
-
     def open_window(self, profile, url, size):
         if focus_window(self.data / profile):     # already open: bring it up instead of opening another
             return
@@ -197,7 +192,6 @@ class App:
         self.done.set()
         tracker.log("Closed.")
         close_windows(self.data / "window")
-        close_windows(self.data / "dash-window")
         self.updater.halt()
         self.tracker.halt()
         if self.icon:
@@ -383,7 +377,6 @@ def tray(app):
     from PIL import Image
     img = Image.open(Path(__file__).resolve().parent / "web" / "icon.png")
     menu = pystray.Menu(pystray.MenuItem("Open Hangar Ledger", app.show, default=True),
-                        pystray.MenuItem("Open live dashboard", app.show_dash),
                         pystray.MenuItem(lambda _i: {"watching": "Tracking your game", "reading": "Reading your game logs", "off": "Not set up yet",
                                                      "missing": "Waiting for Star Citizen"}.get(app.tracker.status["log"], "Starting"), None, enabled=False),
                         pystray.Menu.SEPARATOR, pystray.MenuItem("Quit", app.quit))
@@ -427,7 +420,6 @@ def main():
     run_file.write_text(json.dumps({"port": app.server.port, "key": app.server.key, "pid": os.getpid()}), encoding="utf-8")
     try:
         close_windows(data / "window")
-        close_windows(data / "dash-window")
         app.begin()
         app.updater.begin()
         if not quiet:

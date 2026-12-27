@@ -76,7 +76,6 @@ function pic(name, cls) {
 }
 /* 3D models, if they have been built on this PC: ship name -> {cls, name}, or null when there is none */
 const models = new Map();
-let view3d = null, gearUp = false, shown3d = null;
 async function askModels() {
   const names = [...new Set(S.ships.map(s => s.name))].filter(n => n && !models.has(n));
   if (!names.length || !info || !info.models || !info.models.count) return;
@@ -85,14 +84,53 @@ async function askModels() {
   if (names.filter(n => d[n] && models.set(n, d[n])).length) redrawFleet();
 }
 const redrawFleet = () => { if (tab === 'fleet' && !(document.activeElement && document.activeElement.closest('#fleet input, #fleet select'))) render(); };
-const draw3d = () => view3d.update({class_name: shown3d.cls, name: shown3d.name, flight: {state: {gear: gearUp ? 'RETRACTED' : 'DEPLOYED'}}});
-function open3d(name) {
-  shown3d = models.get(name); if (!shown3d) return;
-  $('#s3name').textContent = name; gearUp = false; $('#s3gear').textContent = 'Raise landing gear';
-  $('#s3note').textContent = 'Drag to turn it.' + (nrm(shown3d.name) === nrm(name) ? '' : ` Model: ${shown3d.name}.`);
-  $('#ship3d').showModal();
-  view3d ||= createShip3D({box: $('#s3view'), canvas: $('#s3canvas'), tagBox: $('#s3tags'), note: document.createElement('span')});
-  draw3d();
+/* a picture of each ship, drawn once from its model and then kept by this browser */
+const shots = new Map(), SHOTS = 'ship-pictures-1';
+let shooter = null, shooting = false;
+const shotKey = m => `/ship-picture/${encodeURIComponent(m.cls)}?${m.made}`;
+const canvas3d = cls => { const c = document.createElement('canvas'); c.className = cls; return c; };
+function shipPic(s) {
+  const m = models.get(s.name);
+  if (!m) return pic(s.name, 'pic') || (info && info.models && info.models.count ? '<div class="pic none">No 3D model of this ship yet</div>' : '');
+  const url = shots.get(shotKey(m));
+  return `<div class="pic ship3" data-cls="${esc(m.cls)}" data-made="${m.made}" data-name="${esc(s.name)}" role="button" tabindex="0" aria-label="Turn the ${esc(s.name)} in 3D" title="Click to turn it${nrm(m.name) === nrm(s.name) ? '' : '. Model: ' + esc(m.name)}">${url ? `<img src="${url}" alt="">` : ''}</div>`;
+}
+async function takePics() {
+  if (shooting) return;
+  shooting = true;
+  try {
+    for (;;) {
+      const el = tab === 'fleet' && [...document.querySelectorAll('.ship3:not([data-done])')].find(x => !x.querySelector('img'));
+      if (!el) break;
+      const m = {cls: el.dataset.cls, made: el.dataset.made}, k = shotKey(m);
+      let blob = null;
+      const kept = await caches.open(SHOTS).catch(() => null), had = kept && await kept.match(k);
+      if (had) blob = await had.blob();
+      else {
+        shooter ||= createShip3D({box: $('#fleet'), canvas: canvas3d(''), tagBox: document.createElement('div'), note: document.createElement('span'), front: true});
+        blob = await shooter.picture(m.cls, '', 880, 440);
+        if (blob && kept) await kept.put(k, new Response(blob)).catch(() => {});
+      }
+      if (blob) shots.set(k, URL.createObjectURL(blob));
+      document.querySelectorAll('.ship3').forEach(x => { if (x.dataset.cls !== m.cls) return; x.dataset.done = 1; if (blob && !x.querySelector('img')) { const i = new Image(); i.alt = ''; i.src = shots.get(k); x.prepend(i); } });
+    }
+  } catch (e) { console.error('ship pictures:', e); }
+  shooting = false;
+}
+document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.classList && e.target.classList.contains('ship3')) turn(e.target); });
+document.addEventListener('click', e => { const p = e.target.closest && e.target.closest('.ship3'); if (p) turn(p); });
+/* click a picture: that ship turns in 3D, right there in its card */
+let turner = null, turnBox = null;
+function turn(el) {
+  const m = models.get(el.dataset.name); if (!m || el.contains(turnBox)) return;
+  if (!turnBox) {
+    turnBox = document.createElement('div'); turnBox.className = 'turn';
+    const c = canvas3d(''); turnBox.append(c);
+    turner = createShip3D({box: turnBox, canvas: c, tagBox: document.createElement('div'), note: document.createElement('span'), front: true});
+  }
+  document.querySelectorAll('.ship3.on').forEach(x => x.classList.remove('on'));
+  el.append(turnBox); el.classList.add('on');
+  turner.update({class_name: m.cls, name: m.name, flight: {state: {gear: 'RETRACTED'}}});
 }
 /* the one ship in the ledger that you're in right now, if it's clear which */
 function aboardId() {
@@ -230,13 +268,16 @@ function render() {
   $('#stats').innerHTML = [[S.ships.length, 'ships'], [up, 'upgraded'], [items, 'gear items'], [new Set([...S.ships.map(s => s.loc), ...S.gear.map(g => g.loc)].filter(Boolean)).size, 'locations']]
     .map(([n, l]) => `<div class="stat"><b>${n}</b><span>${l}</span></div>`).join('');
   document.querySelectorAll('.tabs button').forEach(b => b.setAttribute('aria-selected', b.dataset.tab === tab));
-  ['fleet', 'gear', 'where', 'pledges', 'data', 'settings'].forEach(t => $('#' + t).hidden = t !== tab);
-  ({fleet: rFleet, gear: rGear, where: rWhere, pledges: rPledges, data: rData, settings: rSettings})[tab]();
+  ['live', 'fleet', 'gear', 'where', 'pledges', 'data', 'settings'].forEach(t => $('#' + t).hidden = t !== tab);
+  document.body.classList.toggle('onlive', tab === 'live');
+  if (tab !== 'live') $('#live').replaceChildren();      /* no telemetry is sent while nobody looks */
+  ({live: rLive, fleet: rFleet, gear: rGear, where: rWhere, pledges: rPledges, data: rData, settings: rSettings})[tab]();
 }
 
 /* filters and sort orders, remembered per browser */
 const VIEW_KEY = 'hangarLedgerView';
 let F = {}; try { F = JSON.parse(localStorage.getItem(VIEW_KEY) || '{}') || {}; } catch (e) { F = {}; }
+if (F.tab === 'live') tab = 'live';      /* opens where it was last left */
 const setF = (k, v) => { F[k] = v; try { localStorage.setItem(VIEW_KEY, JSON.stringify(F)); } catch (e) {} };
 const mfrOf = s => String(s.name || '').split(' ')[0];
 const sysOf = loc => !loc || loc === 'Unknown' ? 'Unknown' : LCTX[loc] ? String(LCTX[loc]).split(' · ').pop() : 'Other';
@@ -249,6 +290,12 @@ const CARGO = {'No cargo': n => n === 0, 'Up to 50 SCU': n => n > 0 && n <= 50, 
 const SPECF = ['ftype', 'fsize', 'fcrew', 'fcargo'];
 
 const sampleNote = () => S.sample ? '<p class="note">Sample entries are shown to start; edit or delete them, or clear them on the Import tab.</p>' : '';
+
+/* the live dashboard (dash.html), inside this window */
+function rLive() {
+  if ($('#live').firstChild) return;
+  const f = document.createElement('iframe'); f.title = 'Live dashboard'; f.src = '/dash'; $('#live').append(f);
+}
 
 function rFleet() {
   const q = fq.toLowerCase();
@@ -265,19 +312,19 @@ function rFleet() {
     cargo: (a, b) => (facts(b.name).cargo || 0) - (facts(a.name).cargo || 0) || byName(a, b), price: (a, b) => (facts(b.name).price || 0) - (facts(a.name).price || 0) || byName(a, b),
     upg: (a, b) => upCount(b) - upCount(a) || byName(a, b), source: (a, b) => String(a.source).localeCompare(String(b.source)) || byName(a, b)}[F.fsort || 'name'] || byName);
   const uniq = f => [...new Set(S.ships.map(f))].filter(Boolean).sort();
-  askModels(); const here = aboardId();
+  askModels(); setTimeout(takePics); const here = aboardId();
   $('#fleet').innerHTML = `${sampleNote()}<div class="bar"><input id="fq" type="search" placeholder="Search ships, components, liveries, notes" value="${esc(fq)}"><button class="pri" id="addShip">Add ship</button></div>
   <div class="bar filters">${vsel('floc', 'All locations', uniq(s => s.loc || NOLOC))}${vsel('fmfr', 'All makers', uniq(mfrOf))}${vsel('fsrc', 'All sources', uniq(s => s.source))}${vsel('fstat', 'Any status', uniq(s => s.status || 'No status'))}${vsel('fliv', 'Any livery', ['Custom livery', 'Stock livery'])}${vsel('fupg', 'Stock or upgraded', ['Upgraded', 'All stock'])}${vsort('fsort', [['name', 'Name A–Z'], ['name-d', 'Name Z–A'], ['loc', 'Location'], ['mfr', 'Maker'], ['source', 'Source'], ['seen', 'Last seen in game'], ['upg', 'Most upgraded'], ['cargo', 'Most cargo'], ['price', 'Highest price']], 'name')}<button class="vmore" aria-expanded="${!!F.more}">${F.more ? 'Hide ship specs' : 'Filter by ship specs'}</button></div>
   ${F.more || SPECF.some(k => F[k]) ? `<div class="bar filters">${uniq(s => facts(s.name).type).length ? vsel('ftype', 'Any role', uniq(s => cap(facts(s.name).type))) : ''}${vsel('fsize', 'Any size', uniq(s => cap(facts(s.name).size)))}${vsel('fcrew', 'Any crew', Object.keys(CREW))}${vsel('fcargo', 'Any cargo', Object.keys(CARGO))}</div>` : ''}
   ${vcount(list.length, S.ships.length, ['floc', 'fmfr', 'fsrc', 'fstat', 'fliv', 'fupg', ...SPECF], 'ships')}${shipMsg ? `<p class="syncmsg">${esc(shipMsg)}</p>` : ''}<div hidden></div>${syncMsg ? `<p class="syncmsg">${esc(syncMsg)}</p>` : ''}${inboxPanel()}${reviewPanel()}${pendingPanel()}` +
     (list.length ? `<div class="grid">${list.map(s => {
       const n = upCount(s);
-      return `<article class="card">${pic(s.name, 'pic')}<div><h3>${esc(s.nick || s.name)}</h3>${s.nick ? `<div class="note" style="margin:2px 0 0">${esc(s.name)}</div>` : ''}</div>
+      return `<article class="card">${shipPic(s)}<div><h3>${esc(s.nick || s.name)}</h3>${s.nick ? `<div class="note" style="margin:2px 0 0">${esc(s.name)}</div>` : ''}</div>
       <div class="meta">${s.id === here ? '<span class="chip now">You\'re in it now</span>' : ''}<span class="chip">${esc(s.loc || (s.status === 'Deliverable' ? 'Any ASOP' : 'Unknown'))}</span><span class="chip">${esc(s.source)}</span>${s.ins ? `<span class="chip">${esc(s.ins)}</span>` : ''}${s.status ? `<span class="chip ${/Destroyed|Claim|Impound/.test(s.status) ? 'up' : ''}">${esc(s.status)}</span>` : ''}${s.seen ? `<span class="chip seen">Seen in game ${esc(String(s.seen).slice(0, 10))}</span>` : ''}<span class="chip ${s.livery && s.livery !== 'Stock' ? 'up' : ''}">Livery: ${esc(s.livery || 'Stock')}</span><span class="chip ${n ? 'up' : s.comps.length && s.comps.every(c => c.stock) ? 'st' : ''}">${n ? n + ' upgraded' : !s.comps.length ? 'Loadout not scanned' : s.comps.every(c => c.stock) ? 'All stock' : 'Loadout logged'}</span></div>${refShipLine(s)}
       ${s.comps.length ? `<div class="strip" aria-hidden="true">${s.comps.map(c => `<i class="${c.stock ? '' : c.stock === false ? 'u' : 'n'}"></i>`).join('')}</div>
       <ul class="comps">${runs(s.comps).map(([c, n]) => `<li class="${c.stock === false ? 'u' : ''}"><em>${FITTED.includes(c.slot) ? '└ ' : ''}${esc(c.slot)}</em><b>${n > 1 ? n + '× ' : ''}${esc(c.item || '—')}${c.grade ? ' · ' + esc(c.grade) : ''}${c.stock === false ? ' ▲' : ''}</b></li>`).join('')}</ul>` : (sdStock(s.name).length ? '' : '<p class="note">No components logged yet.</p>')}${stockLine(s)}
       ${s.notes ? `<p class="note">${esc(s.notes)}</p>` : ''}
-      <div class="act"><button data-edit-ship="${esc(s.id)}">Edit</button>${models.get(s.name) ? `<button data-act="open3d" data-name="${esc(s.name)}">View in 3D</button>` : ''}</div></article>`;
+      <div class="act"><button data-edit-ship="${esc(s.id)}">Edit</button></div></article>`;
     }).join('')}</div>` : `<div class="empty">${S.ships.length ? 'No ships match these filters.' : 'No ships yet. Bring in your hangar on the Import &amp; backup tab, add a ship yourself, or fly one in game and it will show up here.'}</div>`);
 }
 
@@ -399,9 +446,9 @@ function rSettings() {
   $('#settings').innerHTML = `<div class="set">${msgBox()}
   <div><h2>Star Citizen folder</h2><p>${stateOf(LOGS, k.log)}${k.build ? ` <span class="note">Game build ${esc(k.build)}</span>` : ''}</p>${folderBox(s.settings.folder)}</div>
   <div><h2>Game telemetry</h2><p>${stateOf(TEL, k.telemetry)}</p><p class="note">Optional. Gives exact locations when you leave a ship, and the guns fitted to ships you pilot.</p>${telHelp}${telBox(s.passphrase)}</div>
-  <div><h2>Live dashboard and 3D ships</h2><p class="note">The dashboard is a second window made for a portrait monitor: flight, shields on a 3D model of your ship, quantum travel and vitals, live from the game's telemetry. Drag it to that monitor and press F11 for full screen.</p>
+  <div><h2>Live dashboard and 3D ships</h2><p class="note">The Live tab shows flight, shields on a 3D model of your ship, quantum travel, components and vitals, straight from the game's telemetry. It fits wide and tall monitors. Press F11 for full screen.</p>
   <p>${s.models.count ? `${s.models.count} ship models in ${esc(s.models.folder)}` : `<span class="state bad">No ship models found</span> in ${esc(s.models.folder)}`}</p><p class="note">The models are made on this PC from your own game files. They're game artwork, so don't share them.</p>
-  <div class="row"><button class="pri" data-act="dash">Open the live dashboard</button><button data-act="models">Choose the models folder</button></div></div>
+  <div class="row"><button data-act="models">Choose the models folder</button></div></div>
   <div><h2>Screen scans</h2><p class="note">Some things aren't in the game's log, such as parts you've never changed. Press a key in game to read them off the screen: <b>Ctrl+Alt+F9</b> at an ASOP terminal for ship locations, <b>Ctrl+Alt+F10</b> on a tab of the mobiGlas Vehicle Loadout Manager for parts. A high second beep means it was read, a low one means try again. The game must run in Borderless or Windowed mode. Screenshots stay on this PC and are deleted after two weeks.</p>
   <label class="tick"><input type="checkbox" data-set="hotkeys"${s.settings.hotkeys ? ' checked' : ''}><span>Use the scan keys</span></label><button data-act="scans">Open the scans folder</button></div>
   <div><h2>Starting and closing</h2><label class="tick"><input type="checkbox" data-set="startup"${s.startup ? ' checked' : ''}><span>Start with Windows, in the background</span></label>
@@ -445,10 +492,6 @@ const draw = () => render();
 const download = path => { const a = document.createElement('a'); a.href = '/api/' + path; a.download = ''; document.body.append(a); a.click(); a.remove(); };
 async function act(what, el) {
   const A = hangar.api; msg = null; if (document.activeElement) document.activeElement.blur();
-  if (what === 'dash') { await A('show', {what: 'dash'}); return; }
-  if (what === 'open3d') { open3d(el.dataset.name); return; }
-  if (what === 'close3d') { $('#ship3d').close(); return; }
-  if (what === 'gear3d') { gearUp = !gearUp; el.textContent = gearUp ? 'Lower landing gear' : 'Raise landing gear'; draw3d(); return; }
   if (what === 'models') { const d = await A('browse', {title: 'Choose the folder with the 3D ship models'}); if (d.path) { info = await A('settings', {models: d.path}); models.clear(); msg = {text: 'Using ' + info.models.folder + '.'}; } draw(); return; }
   if (what === 'backup' || what === 'report') { if (what === 'backup') await flush(); download(what); return; }
   if (['data', 'scans', 'backups'].includes(what)) { await A('open', {what}); return; }
@@ -554,7 +597,7 @@ $('#dform').addEventListener('submit', e => {
 
 document.addEventListener('click', e => {
   const t = e.target.closest('button'); if (!t) return;
-  if (t.dataset.tab) { tab = t.dataset.tab; render(); }
+  if (t.dataset.tab) { tab = t.dataset.tab; setF('tab', tab); render(); }
   if (t.classList.contains('vclear')) { t.dataset.keys.split(',').forEach(k => setF(k, '')); render(); return; }
   if (t.dataset.inAdd) { const x = inboxOf(t.dataset.inAdd), p = document.querySelector(`[data-in-pick="${CSS.escape(t.dataset.inAdd)}"]`); if (x && acceptInbox(x, p ? p.value : '')) { if (S.inbox && !S.inbox.length) delete S.inbox; save(); } else if (p) p.focus(); return; }
   if (t.dataset.inNo) { const x = inboxOf(t.dataset.inNo); if (x) { skipInbox(x); save(); } return; }

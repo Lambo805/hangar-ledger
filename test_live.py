@@ -59,15 +59,16 @@ try:
     ok("no model", [code("/api/ship-model?" + q) for q in ("cls=XXXX_Nothing", "cls=", "cls=../../settings")] == [404] * 3)
     want = {"Drake Cutlass Black": "DRAK_Cutlass_Black", "Aegis Idris-P Frigate": "AEGS_Idris_P", "Crusader A2 Hercules": "CRUS_Starlifter_A2", "Gatac Hy\u016bn": "GAMA_Hyun", "Vanduul Scythe": None}
     got = api("/api/ship-models", {"names": list(want)}); ok("ledger names find their models", {k: v and v["cls"] for k, v in got.items()} == want)
-    api("/api/show", {}); api("/api/show", {"what": "dash"})
-    ok("dashboard opens beside the ledger", until(lambda: len(W("window")) == 1 and len(W("dash-window")) == 1))
-    api("/api/show", {"what": "dash"}); time.sleep(2); ok("asking again keeps one", len(W("dash-window")) == 1)
+    api("/api/show", {}); ok("the window opens", until(lambda: len(W("window")) == 1))
+    api("/api/show", {}); time.sleep(2); ok("asking again keeps one", len(W("window")) == 1)
+    page = go("/dash"); ok("the dashboard may only be shown inside the app", "frame-ancestors 'self'" in page.headers["Content-Security-Policy"])
     ok("the ship you're in", until(lambda: api("/api/status")["aboard"] == "Drake Cutlass Black", 30))
     fake.kill(); fake.wait(); ok("the game closing is noticed", until(lambda: (s := api("/api/status"))["tracker"]["telemetry"] == "waiting" and s["aboard"] is None))
     ok("and shown on the dashboard", frames("/api/live", 1)[0]["link"]["status"] == "UNAVAILABLE")
-    api("/api/quit", {}); ok("quitting closes both windows", until(lambda: app.poll() is not None and not W("window") and not W("dash-window")))
+    api("/api/quit", {}); ok("quitting closes the window", until(lambda: app.poll() is not None and not W("window")))
+    lights = (data / "ship-lights.log").read_text(encoding="utf-8"); print("     ", lights.splitlines()[0][:230]); ok("the ship's lights are written down", lights.count("DRAK_Cutlass_Black") > 0 and "cool=" in lights and "switched on:" in lights)
 finally:
     for p in (app, fake):
         if p and p.poll() is None: p.kill()
-    main.close_windows(data / "window"); main.close_windows(data / "dash-window")
+    main.close_windows(data / "window")
 print("failed:", bad); sys.exit(bool(bad))

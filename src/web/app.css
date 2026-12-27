@@ -21,13 +21,19 @@
 .pickone{display:grid;gap:8px;margin:0 0 12px}
 .pickone label{display:flex;gap:10px;align-items:center;padding:10px 14px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink);font-size:15px;cursor:pointer;overflow-wrap:anywhere}
 .pickone input{width:20px;min-height:20px;flex:none}
-body.insetup .tabs,body.insetup .stats,body.insetup #openDash{display:none}
+body.insetup .tabs,body.insetup .stats{display:none}
 .setup h3{font-size:19px;margin:0 0 8px}
 .setup details .row{margin-top:8px}
 .chip.now{background:var(--teal);color:var(--on);font-weight:600}
-#ship3d{width:min(92vw,900px);max-width:none;border:1px solid var(--line);border-radius:12px;background:var(--panel);color:var(--ink);padding:16px}
-#ship3d::backdrop{background:#000a}
-.s3top{display:flex;gap:12px;align-items:center;justify-content:space-between}.s3top .note{margin:0}
-.s3view{position:relative;height:min(62vh,560px);margin:12px 0;border-radius:8px;background:#0b121b;--accent:var(--teal);--warn:var(--coral)}
-.s3view canvas{position:absolute;inset:0;width:100%;height:100%;cursor:grab;touch-action:none}
-.s3view canvas:active{cursor:grabbing}.s3view.flat canvas{visibility:hidden}
+.pic.ship3,.pic.none{position:relative;aspect-ratio:2/1;overflow:hidden;background:radial-gradient(ellipse at 50% 55%,#1b3145 0,#0e1a27 55%,#0a121b 100%)}
+.pic.none{display:grid;place-items:center;color:var(--mute);font-size:13px}
+.ship3{cursor:pointer}.ship3 img{width:100%;height:100%;object-fit:contain;display:block}
+.ship3:hover img{transform:scale(1.03)}.ship3 img{transition:transform .25s}.ship3:focus-visible{outline:2px solid var(--teal);outline-offset:-2px}
+.ship3.on img{visibility:hidden}
+.turn{position:absolute;inset:0;--accent:var(--teal);--warn:var(--coral)}.turn canvas{width:100%;height:100%;cursor:grab;touch-action:none}.turn canvas:active{cursor:grabbing}
+#fleet{--accent:var(--teal);--warn:var(--coral)}
+/* Live tab: only the tabs stay above the dashboard */
+body.onlive{height:100dvh;overflow:hidden;display:flex;flex-direction:column}
+body.onlive header{width:100%;max-width:none;padding:0 12px}body.onlive .top,body.onlive #legal{display:none}body.onlive .tabs{margin-top:0}
+body.onlive main{flex:1;width:100%;max-width:none;padding:0;min-height:0}
+#live{height:100%}#live iframe{display:block;width:100%;height:100%;border:0;background:var(--bg)}

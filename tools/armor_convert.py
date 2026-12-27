@@ -3,7 +3,7 @@
     blender -b --factory-startup --python armor_convert.py -- <list.json>        [[package folder, out file, item code], ...]
 
 Every suit part in the game uses one skeleton, so each part is posed the same way here and the browser only has to draw them together.
-File: "ARM1", header length, header (JSON), vertices of 24 bytes, triangles, then the colour and surface pictures (one square per material).
+File: "ARM1", header length, header (JSON), vertices of 32 bytes, triangles, then the colour and surface pictures (one square per material).
 """
 import gzip, json, re, sys, traceback
 from pathlib import Path

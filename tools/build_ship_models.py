@@ -4,7 +4,7 @@
     python tools\\build_ship_models.py DRAK_Cutlass_Black ANVL_Asgard
     python tools\\build_ship_models.py --force         rebuild everything (after a game patch)
 
-Models go to D:\\mobiDex\\ship_models, where the app looks for them (--out to change). Add --glb FOLDER for standard .glb copies.
+Models go to a ship_models folder beside the project folder (--out to change). Choose that folder in the app's Settings. Add --glb FOLDER for standard .glb copies.
 They are made from game artwork, which is not licensed for sharing: keep them on this PC and never put them in git, a release or an installer.
 """
 
@@ -24,7 +24,7 @@ import time
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
 
-OUT = Path(r"D:\mobiDex\ship_models")
+OUT = Path(__file__).resolve().parents[2] / "ship_models"       # beside the project folder
 CONVERT = Path(__file__).resolve().parent / "ship_convert.py"
 TO_GLB = Path(__file__).resolve().parent / "ship_glb.py"
 SETTINGS = Path(os.environ["LOCALAPPDATA"]) / "mobiDex" / "settings.json"

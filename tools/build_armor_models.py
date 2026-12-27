@@ -4,7 +4,7 @@
     python tools\\build_armor_models.py rsi_explorer_armor_light_core_01_01_concierge
     python tools\\build_armor_models.py --force         rebuild everything (after a game patch)
 
-Models go to D:\\mobiDex\\armor_models, where the app looks for them (--out to change). It waits while the game is running.
+Models go to an armor_models folder beside the project folder (--out to change). The app looks for it next to the ship models folder chosen in Settings. It waits while the game is running.
 They are made from game artwork, which is not licensed for sharing: keep them on this PC and never put them in git, a release or an installer.
 """
 import argparse, json, os, subprocess, tempfile, time
@@ -14,7 +14,7 @@ from pathlib import Path
 from build_ship_models import SETTINGS, export_package, patch_settings
 
 HERE = Path(__file__).resolve().parent
-OUT = Path(r"D:\mobiDex\armor_models")
+OUT = HERE.parents[1] / "armor_models"       # beside the project folder, next to ship_models
 
 
 def running(exe):

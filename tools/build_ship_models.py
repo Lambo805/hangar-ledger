@@ -12,6 +12,8 @@ from __future__ import annotations
 
 import argparse
 import csv
+import ctypes
+import ctypes.wintypes as wt
 import json
 import os
 import re
@@ -43,10 +45,27 @@ def playable(r: dict) -> bool:
     return not SKIP.search(r["record"]) and not any(r[k] == "true" for k in ("internal", "archive", "old_model"))
 
 
+class Process(ctypes.Structure):       # PROCESSENTRY32W
+    _fields_ = [("size", wt.DWORD), ("usage", wt.DWORD), ("pid", wt.DWORD), ("heap", ctypes.c_size_t), ("module", wt.DWORD),
+                ("threads", wt.DWORD), ("parent", wt.DWORD), ("priority", wt.LONG), ("flags", wt.DWORD), ("exe", wt.WCHAR * 260)]
+
+
 def has_blender_child(pid: int) -> bool:
-    r = subprocess.run(["powershell", "-NoProfile", "-Command",
-                        f"(Get-CimInstance Win32_Process -Filter 'ParentProcessId={pid}').Name"], capture_output=True, text=True)
-    return "blender" in r.stdout.lower()
+    """Asked straight from Windows: small vehicles are finished and tidied away within about a second."""
+    k = ctypes.WinDLL("kernel32")
+    k.CreateToolhelp32Snapshot.restype = wt.HANDLE
+    k.Process32FirstW.argtypes = k.Process32NextW.argtypes = [wt.HANDLE, ctypes.POINTER(Process)]
+    k.CloseHandle.argtypes = [wt.HANDLE]
+    snap, e = k.CreateToolhelp32Snapshot(2, 0), Process(size=ctypes.sizeof(Process))
+    try:
+        more = k.Process32FirstW(snap, ctypes.byref(e))
+        while more:
+            if e.parent == pid and "blender" in e.exe.lower():
+                return True
+            more = k.Process32NextW(snap, ctypes.byref(e))
+        return False
+    finally:
+        k.CloseHandle(snap)
 
 
 def export_package(mobidex: Path, p4k: str, record: str, work: Path) -> Path:
@@ -62,7 +81,7 @@ def export_package(mobidex: Path, p4k: str, record: str, work: Path) -> Path:
                 return d / "package"
             if done:
                 raise RuntimeError("mobiDex could not export it (see its log)")
-            time.sleep(0.2)
+            time.sleep(0.05)
         raise RuntimeError("mobiDex took too long")
     finally:
         if p.poll() is None:

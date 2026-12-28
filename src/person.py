@@ -46,7 +46,7 @@ def slot(code, port=""):
     if "undersuit" in low and "helmet" not in low or "flightsuit" in low:
         return "undersuit"
     m = re.search(r"helmet|core|torso|arms|legs", low)
-    return {"core": "torso"}.get(m[0], m[0]) if m and "armor" in low or m and m[0] == "helmet" else None
+    return {"core": "torso"}.get(m[0], m[0]) if m and (m[0] == "helmet" or re.search("armor|_(light|medium|heavy)_", low)) else None
 
 
 def piece(code, name, where):

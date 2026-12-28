@@ -10,7 +10,7 @@ from pathlib import Path
 GRADE = re.compile(r"^(Mil|Civ|Ind|Cmp|Stl)/(\d+)/([A-D])\s+", re.I)      # some text packs put class/size/grade first
 SLOTS = {"SHLD": "Shield", "POWR": "Power plant", "COOL": "Cooler", "QDRV": "Quantum drive", "RADR": "Radar",
          "MRCK": "Missile rack", "MISL": "Missile rack"}
-GEAR = re.compile(r"undersuit|helmet|armou?r|backpack|_(rifle|pistol|smg|sniper|shotgun|lmg|hmg|crossbow|melee|knife|medgun|multitool|tractor|glasses|"
+GEAR = re.compile(r"undersuit|flightsuit|helmet|armou?r|backpack|_(light|medium|(super)?heavy)_(core|arms|legs|suit|unified)(_|$)|_(rifle|pistol|smg|sniper|shotgun|lmg|hmg|crossbow|melee|knife|medgun|multitool|tractor|glasses|"
                   r"gren|launcher|railgun|glauncher|jacket|shirt|pants|shoes|boots|gloves|hat|mask|optics)(_|$)", re.I)
 SKIP = re.compile(r"_mag($|_)|^(drink|food)|consumable|necksock|default|_vial|^carryable|^harvestable|tractorbeam$|_salvage|_mining$|_mag_", re.I)
 

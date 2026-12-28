@@ -323,7 +323,7 @@ class State:
                         g.update(worn=False, loc=None, t=self.ts)
                     elif g["loc"] == "On person":        # was in a pocket or backpack last session: can't tell any more
                         del self.gear[k]
-            elif port in WORN_PORTS and (items.is_gear(code) or port == "Eye_Accessories_ItemPort") and not items.SKIP.search(code):
+            elif port in WORN_PORTS and (items.is_gear(code) or port.startswith("Armor_") or port == "Eye_Accessories_ItemPort") and not items.SKIP.search(code):
                 if port in ONE_EACH:             # it took the place of the one before
                     for g in self.gear.values():
                         if g["worn"] and g.get("port") == port and g["eid"] != eid:

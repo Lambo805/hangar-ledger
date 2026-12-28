@@ -32,6 +32,9 @@ check("worn pieces with their slots", [w["slot"] for w in me["worn"]] == ["helme
 check("stats and weight", me["worn"][1]["weight"] == "light" and me["worn"][1]["stats"]["resist"]["physical"] == 20)
 st.apply(put(T.format(3), "cds_armor_heavy_core_01_01_01", 989441189409, "Armor_Torso"))
 check("a new chest replaces the old one", [w["code"] for w in person.now(st, {})["worn"] if w["slot"] == "torso"] == ["cds_armor_heavy_core_01_01_01"])
+for n, (code, port) in enumerate((("kap_combat_heavy_core_01_02_01", "Armor_Torso"), ("kap_combat_heavy_arms_01_02_01", "Armor_Arms"), ("some_new_name_01", "Armor_Legs"))):
+    st.apply(put(T.format(3), code, 989441189420 + n, port))
+check("pieces without 'armor' in their code", [w["code"] for w in person.now(st, {})["worn"] if w["slot"] != "helmet"] == ["kap_combat_heavy_core_01_02_01", "kap_combat_heavy_arms_01_02_01", "some_new_name_01"])
 st.apply(put(T.format(4), "vgl_armor_medium_helmet_01_01_03", 989441189408, "helmethook_attach"))
 check("a helmet on the belt isn't on the head", not [w for w in person.now(st, {})["worn"] if w["slot"] == "helmet"])
 

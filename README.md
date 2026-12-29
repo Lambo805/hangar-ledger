@@ -20,6 +20,11 @@ When there is a new version, the app shows an **Update now** button.
 - Takes a screenshot only when you press a scan key: **Ctrl+Alt+F9** at an ASOP terminal for ship locations, or **Ctrl+Alt+F10** in the mobiGlas Vehicle Loadout Manager for parts.
 - Never changes game files, reads the game's memory or sends commands to the game.
 
+## New in 0.2.1
+
+- The Live tab shows your current mission: the contract you track, who gave it, the objective, your progress and the time left. The game doesn't tell apps how much reputation a contract gives.
+- Fixed: core, arm, leg and suit pieces from some armor makers were missing from the on-foot figure and the gear list.
+
 ## New in 0.2.0
 
 These parts are new and have had little testing in the real game so far:

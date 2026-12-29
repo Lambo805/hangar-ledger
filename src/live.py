@@ -61,14 +61,47 @@ class Lights:
             pass
 
 
+class Contract:
+    """The contract you track. The game sends its details once per revision and leaves them out otherwise, so every
+    message has to pass through see(), also those no dashboard shows."""
+    def __init__(self):
+        self.revision = self.details = self.now = None
+
+    def see(self, message):
+        """The tracked contract as the dashboard gets it, or None when nothing is tracked."""
+        state = message.actor.state
+        if not state.HasField("tracked_contract"):
+            self.now = None                      # the details stay: tracking it again may not send them again
+            return None
+        t = state.tracked_contract
+        if t.HasField("details"):
+            self.revision, self.details = t.revision, to_dict(t.details)
+        # a new revision's details can come a little later: keep the last ones, but never those of a contract dropped before
+        known = self.details if self.now and self.now["details"] or t.revision == self.revision else None
+        self.now = {"revision": t.revision, "details": known}
+        return self.now
+
+
+def with_contract(frame, contract):
+    if contract:
+        frame["actor"]["state"]["tracked_contract"] = {k: v for k, v in contract.items() if v is not None}
+    return frame
+
+
 class Hub:
     def __init__(self, lights=None):
-        self.lights = lights
+        self.lights, self.contract = lights, Contract()
         self.new, self.n, self.message = threading.Condition(), 0, None
         self.events = deque(maxlen=200)          # (message number, event): events in skipped messages still get shown
 
+    def connected(self):
+        """A new connection: the game counts revisions afresh and sends the details again."""
+        with self.new:
+            self.contract = Contract()
+
     def publish(self, message):
         with self.new:
+            self.contract.see(message)
             self.n += 1
             self.message = message
             if message.HasField("events"):
@@ -87,10 +120,10 @@ class Hub:
         while True:
             with self.new:
                 fresh = self.new.wait_for(lambda: self.n > seen, 1.0)
-                message, events = self.message, [e for n, e in self.events if n > seen]
+                message, contract, events = self.message, self.contract.now, [e for n, e in self.events if n > seen]
                 seen = self.n
             if fresh:
-                frame = to_dict(message)
+                frame = with_contract(to_dict(message), contract)
                 frame["events"] = {"events": [{"type": name(e)} for e in events if e in types_pb2.GameEvent.GameEventType.values()]}
                 yield frame
                 time.sleep(RATE)
@@ -101,8 +134,9 @@ class Hub:
 def simulated(start=0.0):
     """The built-in demo flight, made separately for each dashboard. It never reaches the tracker or the ledger."""
     from simulator import Simulator
-    sim = Simulator()
+    sim, contract = Simulator(), Contract()
     sim.loop_start -= start
     while True:
-        yield {**to_dict(sim.message()), "me": person.DEMO}
+        message = sim.message()
+        yield {**with_contract(to_dict(message), contract.see(message)), "me": person.DEMO}
         time.sleep(RATE)

@@ -56,6 +56,14 @@ h2 { margin: 0 0 .6rem; font-size: .8rem; letter-spacing: .18em; text-transform:
 .chip.warn { color: var(--warn); border-color: #6b5320; }
 .chip.bad { color: var(--bad); border-color: #6b2630; }
 
+/* the contract you track */
+#mission h2 { margin-bottom: .3rem; }
+.mission-time { font-size: 1.3rem; font-weight: 700; color: var(--accent); }
+.mission-time.warn { color: var(--warn); } .mission-time.bad { color: var(--bad); }
+.mission-title { font-size: 1.15rem; font-weight: 600; line-height: 1.2; }
+.mission-goal { margin: .3rem 0; line-height: 1.3; overflow-wrap: anywhere; }
+.mission-goal .label { margin-right: .35rem; }
+
 /* readouts */
 .readout .label, .label { font-size: .7rem; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
 .value { font-size: 1.7rem; font-weight: 600; font-variant-numeric: tabular-nums; }
@@ -162,15 +170,15 @@ body.unseated #armor { display: block; }
 
 /* a window wider than it is tall: the ship on the right, everything else on the left */
 body.wide #dash { display: grid; max-width: none; gap: .7rem; padding: .7rem; grid-template-columns: 1fr 1fr;
-  grid-template-rows: auto auto auto auto 1fr auto;
-  grid-template-areas: "alarm alarm" "hdr sys" "flight sys" "qt sys" "own sys" "ftr ftr"; }
-body.wide #alarm { grid-area: alarm; } body.wide #hdr { grid-area: hdr; } body.wide #flight { grid-area: flight; }
+  grid-template-rows: auto auto auto auto auto 1fr auto;
+  grid-template-areas: "alarm alarm" "hdr sys" "mission sys" "flight sys" "qt sys" "own sys" "ftr ftr"; }
+body.wide #mission { grid-area: mission; } body.wide #alarm { grid-area: alarm; } body.wide #hdr { grid-area: hdr; } body.wide #flight { grid-area: flight; }
 body.wide:not(.unseated) #systems { grid-area: sys; display: flex; flex-direction: column; min-height: 0; } body.wide #quantum { grid-area: qt; }
 body.wide #components, body.wide #vitals { grid-area: own; } body.wide #ftr { grid-area: ftr; }
 body.wide .panel { border-radius: .7rem; }
 body.wide .ship-view { flex: 1; height: auto; min-height: 13rem; }
 body.wide .log { max-height: 1.6rem; }
-body.wide.unseated #dash { grid-template-rows: auto auto auto 1fr auto; grid-template-areas: "alarm alarm" "hdr body" "own body" "armor body" "ftr ftr"; }
+body.wide.unseated #dash { grid-template-rows: auto auto auto auto 1fr auto; grid-template-areas: "alarm alarm" "hdr body" "mission body" "own body" "armor body" "ftr ftr"; }
 body.wide #body { grid-area: body; } body.wide #armor { grid-area: armor; }
 body.wide.unseated #vitals .value { font-size: 1.3rem; } body.wide.unseated #vitals .bar { height: .6rem; }
 body.demo #link-text { color: var(--warn); font-weight: 700; }
@@ -190,7 +198,7 @@ body.unseated:not(.wide) #dash > * { grid-column: 1 / -1; } body.unseated:not(.w
 body.unseated:not(.wide) #dash > #body { grid-column: 1; } body.unseated:not(.wide) #dash > #armor { grid-column: 2; }
 body.unseated:not(.wide) #dash > :is(#body, #armor) { grid-row: 4; } body.unseated:not(.wide) #dash > footer { grid-row: 5; }
 body.unseated:not(.wide) .piece .row { flex-wrap: wrap; gap: 0 .5rem; } body.unseated:not(.wide) .body-view { min-height: 0; }
-body.unseated #vitals { order: -1; }
+body.unseated :is(#mission, #vitals) { order: -1; }
 body.unseated #hdr { order: -2; }
 body.unseated #vitals .value { font-size: 1.8rem; }
 body.unseated #vitals .bar { height: .9rem; }

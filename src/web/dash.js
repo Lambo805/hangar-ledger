@@ -142,6 +142,23 @@ function showAlarms(list) {
   fit();
 }
 
+// ---------------------------------------------------------------- the contract you track
+let missionShown = "";
+function drawMission(f) {
+  const m = missionView(f, Date.now()), el = $("mission-time");
+  el.textContent = m.time ? m.time.text : "";
+  el.className = `mission-time mono ${m.time ? m.time.cls : "hidden"}`;
+  const html = m.empty ? `<div class="muted">${esc(m.empty)}</div>` : `<div class="mission-title">${esc(m.title)}</div>
+    ${m.giver ? `<div class="muted small">From ${esc(m.giver)}</div>` : ""}
+    <div class="mission-goal"><span class="label">Objective</span> ${esc(m.objective)}</div>
+    <div class="row mission-foot small"><span><span class="label">Completed</span> <b class="mono">${esc(m.progress)}</b></span><span class="grow"></span><span class="muted">Reputation: not available from the game</span></div>`;
+  $("mission").title = m.id ? `Contract ${m.id}` : "";
+  if (html === missionShown) return;
+  missionShown = html;
+  $("mission-body").innerHTML = html;
+  fit();
+}
+
 // ---------------------------------------------------------------- event log
 const EVENT_TEXT = {
   GAME_EVENT_TYPE_ACTOR_SPAWN: "Spawned", GAME_EVENT_TYPE_ACTOR_DEAD: "Died",
@@ -239,6 +256,8 @@ function render(f) {
   $("crimestat").className = `chip bad ${cs > 0 ? "" : "hidden"}`;
   $("crimestat").textContent = `CrimeStat ${cs}`;
   $("uec").textContent = st.uec_balance !== undefined ? `${num(st.uec_balance).toLocaleString()} aUEC` : "— aUEC";
+
+  drawMission(f);
 
   // vehicle panels
   if (veh) {
@@ -387,7 +406,8 @@ function fit() {
   const base = wide ? Math.min(w * 0.0125, h * 0.021) : Math.min(w, h * 0.5625) * 0.026;
   let fs = base;
   root.style.fontSize = `${fs}px`;
-  while (dash.scrollHeight > dash.clientHeight + 1 && fs > base * 0.6) {
+  const over = (el) => el.scrollHeight > el.clientHeight + 1;      // the armor list can overflow in its own row
+  while ((over(dash) || over($("armor"))) && fs > base * 0.6) {
     fs *= 0.96;
     root.style.fontSize = `${fs}px`;
   }

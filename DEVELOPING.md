@@ -5,6 +5,7 @@ Since 0.2.0 this includes the live dashboard and 3D ship view from Sidecar.
 - `src/main.py` app, windows, tray icon. `src/server.py` local web server. `src/tracker.py` follows Game.log.
 - `src/telemetry.py` the only connection to the game. It feeds the tracker and `src/live.py`, which feeds the dashboard (`/api/live`).
 - `src/web/dash.*` the dashboard, shown in the Live tab (`/dash` in a frame). What counts as an alarm is in `src/web/parts.js`; `ship-lights.log` in the data folder records what the game really reports. `src/web/ship3d.js` the 3D view, also used for the pictures on the Fleet page.
+- `src/web/mission.js` the Current mission panel. `Contract` in `src/live.py` keeps the details the game sends once per revision. Neither telemetry nor Game.log says how much reputation a contract gives.
 - `src/simulator.py` the demo flight. `tools/fake_game.py` a stand-in for the game's telemetry server.
 - `src/ships.py` finds a ship's 3D model. The models live in the folder chosen in Settings; the model builder makes a `ship_models` folder beside the project folder.
 
@@ -29,9 +30,11 @@ It is the demo ship and stands in for any ship without a model.
     python build_win.py "%LOCALAPPDATA%\Programs\Hangar Ledger"      copies the Python runtime from an installed copy
     "build\Hangar Ledger\runtime\python.exe" -B test_live.py "build\Hangar Ledger" <empty folder>
     node test_parts.js
+    node test_mission.js
+    "build\Hangar Ledger\runtime\python.exe" -B test_contract.py
 
 `build\Hangar Ledger\Hangar Ledger.exe` runs as it is. The other `test_*` files say how to run them at the top.
-The installer needs NSIS: `makensis -DVERSION=0.2.0 installer.nsi`.
+The installer needs NSIS: `makensis -DVERSION=0.2.1 installer.nsi`.
 
 ## Before publishing
 

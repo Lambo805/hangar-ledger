@@ -136,6 +136,8 @@ def run(st, passphrase, lock, log, place, known_name, stop, status, hub=None):
         try:
             channel = grpc.insecure_channel(ADDR)
             stub = api_pb2_grpc.GameTelemetryServiceStub(channel)
+            if hub:
+                hub.connected()
             for frame in stub.TelemetryStream(api_pb2.TelemetryStreamRequest(), metadata=meta):
                 if stop.is_set():
                     return

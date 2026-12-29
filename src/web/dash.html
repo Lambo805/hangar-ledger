@@ -40,6 +40,16 @@
     <!-- ALARM: systems that are offline or in warning, only for the pilot -->
     <section id="alarm" class="hidden" role="alert"></section>
 
+    <!-- MISSION: the contract you track -->
+    <section id="mission" class="panel">
+      <div class="row">
+        <h2>Current mission</h2>
+        <span class="grow"></span>
+        <span id="mission-time" class="mission-time mono hidden"></span>
+      </div>
+      <div id="mission-body"><div class="muted">Waiting for the game</div></div>
+    </section>
+
     <!-- FLIGHT -->
     <section id="flight" class="panel vehicle-only">
       <h2>Flight</h2>
@@ -194,6 +204,7 @@
   <script src="ship3d.js"></script>
   <script src="figure3d.js"></script>
   <script src="parts.js"></script>
+  <script src="mission.js"></script>
   <script src="dash.js"></script>
 </body>
 </html>

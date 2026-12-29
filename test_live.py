@@ -52,6 +52,7 @@ try:
     ok("connects to the game", until(lambda: api("/api/status")["tracker"]["telemetry"] == "connected"))
     live = frames("/api/live", 20)
     ok("live frames", live[-1]["link"]["status"] == "LIVE" and live[-1]["frame"]["actor"]["state"]["player_name"] == "SimPilot")
+    ok("the tracked contract is in every frame", all(f["frame"]["actor"]["state"]["tracked_contract"]["details"]["title"].startswith("Priority Delivery") for f in live + demo if f["frame"]))
     ok("the tracker gets them too", api("/api/status")["location"] == "Area18")
     with open(game / "Game.log", "a") as f: f.write("<2026-12-27T09:02:00.000Z> Added notification \"You have joined channel 'Drake Cutlass Black : SimPilot'\n")
     m = go("/api/ship-model?cls=RSI_Aurora_MR"); ok("closest variant", m.headers["X-Ship-Exact"] == "0" and gzip.decompress(m.read()) == b"SHP1")

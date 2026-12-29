@@ -14,7 +14,7 @@ import updater
 from server import Server
 from store import Store
 
-APP, VERSION = "Hangar Ledger", "0.2.0"
+APP, VERSION = "Hangar Ledger", "0.2.1"
 WIN = os.name == "nt"
 RUN_KEY = r"Software\Microsoft\Windows\CurrentVersion\Run"
 

@@ -1,7 +1,7 @@
 #!/bin/bash
 # Builds HangarLedger-Setup.exe on Linux: Windows Python + the app + a small launcher + an installer.
 set -e
-cd "$(dirname "$0")"; X=../rt/x; WH=../rt/wh; B=build/Hangar\ Ledger; V=0.2.0
+cd "$(dirname "$0")"; X=../rt/x; WH=../rt/wh; B=build/Hangar\ Ledger; V=0.2.1
 rm -rf build; mkdir -p "$B/runtime/DLLs" "$B/runtime/site"
 R="$B/runtime"
 cp $X/python.exe $X/pythonw.exe $X/python3.dll $X/python313.dll $X/vcruntime140.dll $X/vcruntime140_1.dll $X/msvcp140.dll "$R/"
